@@ -5,6 +5,7 @@ import {
   categoryBudget,
   categorySpend,
   currentPeriod,
+  withCategoryBudget,
   type Scope,
 } from '../selectors'
 import { centsToInput, formatCents, parseAmountToCents } from '../money'
@@ -294,18 +295,15 @@ function CategoryForm({
 
   function submit() {
     const cents = Math.max(0, parseAmountToCents(budget) ?? 0)
-    const next: Category = {
-      ...category,
-      name: name.trim(),
-      emoji,
-      color,
-    }
-    if (account) {
-      next.budgets = { ...category.budgets, [account.id]: cents }
-    } else {
-      next.monthlyBudget = cents
-    }
-    onSave(next)
+    // withCategoryBudget decides which field the limit lands in, so the Budgets
+    // form, the month-in-review and the tuner can never disagree about it.
+    onSave(
+      withCategoryBudget(
+        { ...category, name: name.trim(), emoji, color },
+        scope,
+        cents,
+      ),
+    )
   }
 
   return (

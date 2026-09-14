@@ -37,6 +37,8 @@ interface Store {
   saveTransactions: (ts: Transaction[]) => Promise<void>
   removeTransaction: (id: string) => Promise<void>
   saveCategory: (c: Category) => Promise<void>
+  /** Save several categories at once (retuning budgets after a review). */
+  saveCategories: (cs: Category[]) => Promise<void>
   removeCategory: (id: string) => Promise<void>
   saveSettings: (s: AppSettings) => Promise<void>
 }
@@ -121,6 +123,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [reload],
   )
 
+  const saveCategories = useCallback(
+    async (cs: Category[]) => {
+      await db.putCategories(cs)
+      await reload()
+    },
+    [reload],
+  )
+
   const removeCategory = useCallback(
     async (id: string) => {
       await db.deleteCategory(id)
@@ -166,6 +176,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveTransactions,
     removeTransaction,
     saveCategory,
+    saveCategories,
     removeCategory,
     saveSettings,
   }

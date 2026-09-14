@@ -116,6 +116,13 @@ export interface AppSettings {
    * that no longer exists) means the combined "All accounts" view.
    */
   activeAccountId?: string | null
+  /**
+   * `Period.start` of the most recent budget cycle the user has been through in
+   * the month-in-review. Undefined means they have never reviewed one. It only
+   * drives the "your last cycle is ready to review" prompt — the review itself
+   * is always available from the Trends tab, so losing this loses nothing.
+   */
+  lastReviewedPeriod?: string
 }
 
 /** Shape of the JSON file produced by export / consumed by import. */

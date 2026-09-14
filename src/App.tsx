@@ -4,6 +4,7 @@ import { Dashboard } from './components/Dashboard'
 import { Accounts } from './components/Accounts'
 import { Transactions } from './components/Transactions'
 import { Budgets } from './components/Budgets'
+import { Trends } from './components/Trends'
 import { Settings } from './components/Settings'
 import { AccountSwitcher } from './components/AccountSwitcher'
 import {
@@ -11,22 +12,30 @@ import {
   WalletIcon,
   ActivityIcon,
   TargetIcon,
+  TrendIcon,
   GearIcon,
 } from './components/icons'
 import { useStore } from './store'
 
-type Tab = 'dashboard' | 'accounts' | 'transactions' | 'budgets' | 'settings'
+type Tab =
+  | 'dashboard'
+  | 'accounts'
+  | 'transactions'
+  | 'budgets'
+  | 'trends'
+  | 'settings'
 
 const TABS: { id: Tab; label: string; Icon: ComponentType<{ size?: number }> }[] = [
   { id: 'dashboard', label: 'Overview', Icon: HomeIcon },
   { id: 'accounts', label: 'Accounts', Icon: WalletIcon },
   { id: 'transactions', label: 'Activity', Icon: ActivityIcon },
   { id: 'budgets', label: 'Budgets', Icon: TargetIcon },
+  { id: 'trends', label: 'Trends', Icon: TrendIcon },
   { id: 'settings', label: 'Settings', Icon: GearIcon },
 ]
 
 /** Tabs that show one account at a time and so carry the scope switcher. */
-const SCOPED_TABS: Tab[] = ['dashboard', 'transactions', 'budgets']
+const SCOPED_TABS: Tab[] = ['dashboard', 'transactions', 'budgets', 'trends']
 
 export function App() {
   const [tab, setTab] = useState<Tab>('dashboard')
@@ -52,6 +61,7 @@ export function App() {
             {tab === 'accounts' && <Accounts />}
             {tab === 'transactions' && <Transactions />}
             {tab === 'budgets' && <Budgets />}
+            {tab === 'trends' && <Trends />}
             {tab === 'settings' && <Settings />}
           </>
         )}

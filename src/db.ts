@@ -165,6 +165,18 @@ export async function putCategory(category: Category): Promise<void> {
 }
 
 /**
+ * Write several categories atomically. Retuning budgets from the month-in-
+ * review changes a handful of limits as one decision, so they land as one
+ * write rather than a burst the user could interrupt half way through.
+ */
+export async function putCategories(categories: Category[]): Promise<void> {
+  const db = await getDB()
+  const tx = db.transaction('categories', 'readwrite')
+  for (const c of categories) await tx.objectStore('categories').put(c)
+  await tx.done
+}
+
+/**
  * Delete a category and orphan its transactions to "uncategorized" (clear
  * their categoryId). Unlike deleteAccount, this never deletes transactions —
  * removing a budget category must not erase spending history.

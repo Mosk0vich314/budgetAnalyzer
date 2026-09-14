@@ -19,9 +19,10 @@ import type {
 // v5: categories carry per-account `budgets`, transactions may carry the
 // originally entered foreign amount, settings carry `activeAccountId`.
 // v6: transactions may carry `adjustment` (balance corrections).
+// v7: settings carry `lastReviewedPeriod` (the month-in-review prompt).
 // Older files import cleanly — missing categories are derived, missing
 // settings fields default.
-const BACKUP_VERSION = 6
+const BACKUP_VERSION = 7
 
 /** Build the backup object from current DB contents and trigger a download. */
 export async function exportBackup(): Promise<void> {
@@ -71,6 +72,7 @@ export async function importBackup(file: File): Promise<void> {
     baseCurrency: parsed.settings?.baseCurrency ?? 'EUR',
     rates: parsed.settings?.rates ?? {},
     ratesUpdatedAt: parsed.settings?.ratesUpdatedAt,
+    lastReviewedPeriod: parsed.settings?.lastReviewedPeriod,
     // Only restore the scope if that account came along with the backup.
     activeAccountId: accounts.some((a) => a.id === activeAccountId)
       ? activeAccountId

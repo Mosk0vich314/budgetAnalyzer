@@ -92,6 +92,52 @@ invent a data point. Money the user *can* explain belongs in a normal
 transaction (salary → money in; moving money between own accounts → transfer),
 which is why the adjust sheet has no category picker.
 
+## Trends, review and tuning
+
+Budgets answer "how am I doing right now"; the Trends tab answers "what does
+this actually cost me, month after month", and gives the two ways to act on
+that. It is scoped like the other three scoped tabs.
+
+`components/Trends.tsx` charts each category's spend per budget cycle against
+its limit and its average (`components/TrendChart.tsx`), over a 3 / 6 / 12
+cycle window. Two entry points hang off it:
+
+- **`components/MonthReview.tsx`** — the last *completed* cycle: under or over,
+  the per-category breakdown, and what was spent outside the budget entirely.
+  It is also promoted once per cycle from the Overview hero, gated on
+  `settings.lastReviewedPeriod`, which holds the `Period.start` the user last
+  worked through. Losing that field loses nothing but the prompt.
+- **`components/BudgetTuner.tsx`** — sets limits from actual averages
+  (`CategoryTrend.suggested` = average + 10% headroom, rounded to a clean step).
+  Rows start unticked; nothing is ever applied silently.
+
+Both write through `withCategoryBudget`, so a limit set here lands in exactly
+the same field the Budgets form would have used — per-account when scoped, the
+global limit otherwise.
+
+**A limit is recurring, not a pot.** "Adding budget" after an under-spend
+raises the category's monthly limit from now on; the app stores one limit per
+category and has no per-cycle allowance to top up. The review says this in
+plain words rather than implying the surplus rolls over, because a UI that
+implied otherwise would be describing data the app does not keep.
+
+### Charts
+
+No chart library — the bars are positioned elements, not SVG, because the cards
+are fluid-width on a phone and a stretched viewBox squashes bar widths and
+corner radii along with everything else.
+
+The app's four tile colors are **not** usable as a categorical palette (denim
+and turquoise are indistinguishable; a validator run puts the pair at ΔE 12
+for normal vision, below the 15 floor). So identity never rides on bar color:
+each chart is one series, one fill, with the category's emoji tile beside it.
+The only second fill is the over-budget state, and that pair *was* checked for
+color-blind separation — it also never carries meaning alone, since the card
+caption says how many cycles went over in words. Reference lines are labelled
+in place (`Limit €420`, `Avg €432`) so there is no legend to match by color,
+and tapping any bar reads its value out above the chart, so no value is
+reachable only by hover.
+
 ## Architecture
 
 Data flows in one direction: **IndexedDB → store → React components → store
@@ -153,23 +199,44 @@ optimistic local mutation of the React arrays; go through the store.
   (refund/reimbursement) subtracts from it; transfer legs are skipped
   everywhere. Categories with `monthlyBudget === 0` are tracked but uncapped.
   The budget cycle is a configurable window, not the calendar month:
-  `currentPeriod(monthStartDay)` returns the `{ start, end }` range, and
-  budget spend/“left” are computed over it (cash-flow views like `monthlyFlow`
-  stay on calendar months).
+  `periodAt(monthStartDay, offset)` returns any cycle's `{ start, end }` range
+  and `currentPeriod` is just `offset` 0, so history addresses past cycles
+  through the same maths the current one uses. Budget spend/“left” are
+  computed over a period (cash-flow views like `monthlyFlow` stay on calendar
+  months). `withCategoryBudget` is the write mirror of `categoryBudget` —
+  **every** place that sets a limit goes through it, so the Budgets form, the
+  month-in-review and the tuner can never disagree about which field a limit
+  lands in.
+- `src/insights.ts` — history and tuning, built on selectors.ts: `recentPeriods`
+  (the last N cycles, oldest first), `categoryTrends` (per-cycle spend per
+  category plus average, peak, `timesOver` and a suggested limit),
+  `budgetedTotals` (the same roll-up across every budgeted category),
+  `cyclePace` and `reviewPeriod` (how one completed cycle went). Three rules
+  hold the numbers honest and must survive any edit here:
+  **(1)** only the *current* limit is stored, never the limit a category had in
+  March — so past cycles are measured against today's number and the UI says
+  so; **(2)** the running cycle is excluded from every average, and compared
+  only against a pro-rated share of it (`cyclePace`), because measuring a
+  half-finished cycle against a whole-cycle average calls everything “under”
+  until the last day; **(3)** a cycle that ended before the scope's first
+  transaction is `blank`, not zero — padding history with zeroes would halve
+  every average.
 - `src/store.tsx` — `StoreProvider` / `useStore`: holds accounts, transactions,
   categories, and `settings` in React state, exposes async mutations that write
   then `reload()`. Also derives `activeAccount` / `scope` and exposes
-  `setActiveAccount`.
+  `setActiveAccount`. `saveCategories` writes several categories in one
+  transaction — retuning limits after a review is one decision, not a burst.
 - `src/backup.ts` — JSON export (download) and import (validates the
   `app: 'budget-analyzer'` marker, then `replaceAll`). This is the user's only
   backup; treat the file format as a stable contract and version it
-  (`BACKUP_VERSION`, currently 6 — includes `categories` with per-account
-  `budgets`, `settings` with currency fields and `activeAccountId`, transfer
-  legs, balance corrections, and any `originalAmount`/`originalCurrency` on
-  transactions).
+  (`BACKUP_VERSION`, currently 7 — includes `categories` with per-account
+  `budgets`, `settings` with currency fields, `activeAccountId` and
+  `lastReviewedPeriod`, transfer legs, balance corrections, and any
+  `originalAmount`/`originalCurrency` on transactions).
 - `src/App.tsx` + `src/components/*` — floating-pill bottom-tab UI (Overview /
-  Accounts / Activity / Budgets / Settings), with the account-scope pill above
-  the three scoped tabs. Edit forms are bottom sheets.
+  Accounts / Activity / Budgets / Trends / Settings), with the account-scope
+  pill above the four scoped tabs (everything but Accounts and Settings). Edit
+  forms are bottom sheets.
   Mobile-first; CSS uses `env(safe-area-inset-*)` for installed-PWA display.
   Shared category presentation (tile colors, emoji choices) lives in
   `src/components/ui.ts`; SVG icons in `src/components/icons.tsx`.

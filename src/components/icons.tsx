@@ -169,3 +169,23 @@ export const AdjustIcon = (p: IconProps) => (
     <circle cx="8.5" cy="16" r="2.2" />
   </svg>
 )
+
+export const MinusIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M5 12h14" />
+  </svg>
+)
+
+export const TrendIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M3 17.5 9 11l4 4 7.5-7.5" />
+    <path d="M15 7.5h5.5V13" />
+  </svg>
+)
+
+export const SparkIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9z" />
+    <path d="M18.5 16.5 19.2 19l2.3.8-2.3.8-.7 2.4" />
+  </svg>
+)

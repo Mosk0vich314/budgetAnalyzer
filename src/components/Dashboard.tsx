@@ -7,8 +7,10 @@ import {
   currentMonth,
   currentPeriod,
   monthlyFlow,
+  periodAt,
   scopedTransactions,
 } from '../selectors'
+import { reviewPeriod } from '../insights'
 import { formatCents } from '../money'
 import {
   AdjustIcon,
@@ -17,9 +19,11 @@ import {
   BankIcon,
   CashIcon,
   ChartIcon,
+  SparkIcon,
   TransferIcon,
 } from './icons'
 import { BalanceAdjustSheet } from './BalanceAdjust'
+import { MonthReviewSheet } from './MonthReview'
 import { tileClass } from './ui'
 import type { AccountKind } from '../types'
 
@@ -54,6 +58,7 @@ export function Dashboard() {
   const { accounts, transactions, categories, settings, activeAccount, scope } =
     useStore()
   const [adjusting, setAdjusting] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
   // Every figure below is in the scope's currency: the account's own currency
   // when one is selected, the base currency for the combined view.
   const currency = scope.currency
@@ -95,6 +100,22 @@ export function Dashboard() {
     ? scopedTransactions(transactions, scope).slice(0, 5)
     : []
 
+  // Nudge the month-in-review once per cycle, and only when there is something
+  // to review: a completed cycle, with limits, that hasn't been through it yet.
+  const lastCycle = periodAt(settings.monthStartDay, 1)
+  const lastReview = reviewPeriod(
+    categories,
+    transactions,
+    accounts,
+    settings,
+    lastCycle,
+    scope,
+  )
+  const nudgeReview =
+    !lastReview.empty &&
+    lastReview.totalBudget > 0 &&
+    settings.lastReviewedPeriod !== lastCycle.start
+
   return (
     <section>
       <div className="hero">
@@ -132,6 +153,26 @@ export function Dashboard() {
           are counted 1:1. Set rates in the Settings tab.
         </div>
       )}
+
+      {nudgeReview && (
+        <button className="review-bar fresh" onClick={() => setReviewing(true)}>
+          <span className="review-bar-icon">
+            <SparkIcon size={19} />
+          </span>
+          <div className="row-body">
+            <span className="row-title">{lastCycle.shortLabel} is done</span>
+            <span className="row-meta">
+              {lastReview.surplus >= 0
+                ? `${formatCents(lastReview.surplus, currency)} under budget`
+                : `${formatCents(-lastReview.surplus, currency)} over budget`}
+              {' · see how it went'}
+            </span>
+          </div>
+          <span className="review-bar-cta">Review ›</span>
+        </button>
+      )}
+
+      {reviewing && <MonthReviewSheet onClose={() => setReviewing(false)} />}
 
       <div className="stat-grid">
         <div className="stat-card dark">

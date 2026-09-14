@@ -97,6 +97,25 @@ export function categoryBudget(category: Category, scope: Scope): number {
   return category.budgets?.[scope.accountId] ?? 0
 }
 
+/**
+ * The write mirror of `categoryBudget`: a copy of `category` whose limit *for
+ * this scope* is `cents`, leaving every other scope's limit untouched. Anything
+ * that sets a budget must go through this, so the "which field?" decision lives
+ * in one place.
+ */
+export function withCategoryBudget(
+  category: Category,
+  scope: Scope,
+  cents: number,
+): Category {
+  const limit = Math.max(0, Math.round(cents))
+  if (scope.accountId === null) return { ...category, monthlyBudget: limit }
+  return {
+    ...category,
+    budgets: { ...category.budgets, [scope.accountId]: limit },
+  }
+}
+
 export interface Totals {
   /** Net worth in the base currency (accounts converted via settings.rates). */
   netWorth: number
@@ -129,7 +148,7 @@ export function computeTotals(
 }
 
 /** accountId → currency lookup for converting transaction amounts. */
-function currencyByAccount(accounts: Account[]): Map<string, string> {
+export function currencyByAccount(accounts: Account[]): Map<string, string> {
   return new Map(accounts.map((a) => [a.id, a.currency]))
 }
 
@@ -198,26 +217,44 @@ export interface Period {
   start: string
   /** Exclusive end (next cycle's start), YYYY-MM-DD. */
   end: string
-  /** Whole days remaining in the cycle, including today. */
+  /**
+   * Whole days remaining in the cycle, including today. Zero or negative for a
+   * cycle that has already ended (history).
+   */
   daysLeft: number
   /** Human label, e.g. "1 Jun – 30 Jun". */
   label: string
+  /**
+   * Compact name for chart axes and history headings, e.g. "Aug". A cycle that
+   * straddles two months is named after the one it mostly falls in, so a
+   * 25 Jul – 24 Aug cycle reads as "Aug".
+   */
+  shortLabel: string
 }
 
 /**
- * The budget cycle containing `now`, starting on day `monthStartDay` (1–28).
- * With day 1 this is just the calendar month.
+ * The budget cycle `offset` cycles before the one containing `now`, starting on
+ * day `monthStartDay` (1–28). `offset` 0 is the current cycle, 1 the previous
+ * one, and so on. With day 1 a cycle is just the calendar month.
  */
-export function currentPeriod(monthStartDay = 1, now = new Date()): Period {
+export function periodAt(
+  monthStartDay = 1,
+  offset = 0,
+  now = new Date(),
+): Period {
   const day = Math.min(28, Math.max(1, Math.floor(monthStartDay)))
   const start = new Date(now.getFullYear(), now.getMonth(), day)
   if (now.getDate() < day) start.setMonth(start.getMonth() - 1)
+  // Safe for any month: `day` is capped at 28, so this never overflows.
+  start.setMonth(start.getMonth() - Math.round(offset))
   const end = new Date(start.getFullYear(), start.getMonth() + 1, day)
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const daysLeft = Math.round(
     (end.getTime() - startOfToday.getTime()) / 86_400_000,
   )
   const lastDay = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1)
+  // Two weeks in is always inside the cycle's "majority" month.
+  const middle = new Date(start.getFullYear(), start.getMonth(), day + 14)
   const fmt = (d: Date) =>
     d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
   return {
@@ -225,7 +262,13 @@ export function currentPeriod(monthStartDay = 1, now = new Date()): Period {
     end: ymd(end),
     daysLeft,
     label: `${fmt(start)} – ${fmt(lastDay)}`,
+    shortLabel: middle.toLocaleDateString(undefined, { month: 'short' }),
   }
+}
+
+/** The budget cycle containing `now`. */
+export function currentPeriod(monthStartDay = 1, now = new Date()): Period {
+  return periodAt(monthStartDay, 0, now)
 }
 
 export interface CategorySpend {
