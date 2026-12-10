@@ -13,6 +13,8 @@
 // Both use Frankfurter, a free, keyless mirror of the ECB reference rates
 // (about 30 currencies, published once per working day around 16:00 CET).
 
+import { localISODate } from './dates'
+
 /** Currencies offered in the account form picker (ISO 4217). */
 export const COMMON_CURRENCIES = [
   'EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'NZD', 'SEK', 'NOK',
@@ -148,13 +150,6 @@ function writeCache(cache: Record<string, CachedRate>): void {
   }
 }
 
-/** Today as YYYY-MM-DD in the device's time zone. */
-function todayISO(): string {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
 /**
  * The ECB rate from `from` to `to` on `day` (YYYY-MM-DD). Past rates never
  * change, so a cached rate published for exactly that day is used without a
@@ -173,7 +168,7 @@ export async function fetchDailyRate(
   if (hit && hit.date === day) return { rate: hit.rate, date: hit.date, offline: false }
 
   // A future date (a planned payment) has no rate yet: use the latest.
-  const target = day > todayISO() ? 'latest' : day
+  const target = day > localISODate() ? 'latest' : day
   let res: Response
   try {
     res = await fetch(

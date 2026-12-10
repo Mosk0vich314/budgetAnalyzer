@@ -8,8 +8,10 @@ import {
   rebaseRates,
 } from '../rates'
 import { RefreshIcon } from './icons'
+import { formatDate } from '../dates'
 
-export function Settings() {
+/** Opened from Accounts; `onBack` returns there. */
+export function Settings({ onBack }: { onBack: () => void }) {
   const { accounts, transactions, settings, saveSettings, reload } = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -114,6 +116,9 @@ export function Settings() {
 
   return (
     <section>
+      <button type="button" className="back-link" onClick={onBack}>
+        ‹ Accounts
+      </button>
       <header className="section-head" style={{ marginTop: 4 }}>
         <h1>Settings</h1>
       </header>
@@ -166,7 +171,11 @@ export function Settings() {
             {settings.ratesUpdatedAt && (
               <p className="muted small" style={{ margin: 0 }}>
                 Last automatic update:{' '}
-                {new Date(settings.ratesUpdatedAt).toLocaleDateString()}
+                {formatDate(new Date(settings.ratesUpdatedAt), {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
               </p>
             )}
           </>

@@ -12,6 +12,7 @@ import {
 } from '../selectors'
 import { reviewPeriod } from '../insights'
 import { formatCents } from '../money'
+import { formatDate } from '../dates'
 import {
   AdjustIcon,
   ArrowUpIcon,
@@ -48,7 +49,7 @@ const KIND_LABELS: Record<AccountKind, string> = {
 /** Pretty month label, e.g. "2024-03" -> "March 2024". */
 function monthLabel(ym: string): string {
   const [y, m] = ym.split('-').map(Number)
-  return new Date(y, m - 1, 1).toLocaleDateString(undefined, {
+  return formatDate(new Date(y, m - 1, 1), {
     month: 'long',
     year: 'numeric',
   })
@@ -227,7 +228,7 @@ export function Dashboard() {
               Nothing logged on {activeAccount.name} yet. Add it under Activity.
             </div>
           ) : (
-            <ul className="row-list">
+            <ul className="row-list grouped">
               {recent.map((t) => {
                 const cat = categories.find((c) => c.id === t.categoryId)
                 const isIn = t.direction === 'in'
@@ -266,10 +267,7 @@ export function Dashboard() {
                     <div className="row-body">
                       <span className="row-title">{title}</span>
                       <span className="row-meta">
-                        {new Date(`${t.date}T00:00:00`).toLocaleDateString(
-                          undefined,
-                          { day: 'numeric', month: 'short' },
-                        )}
+                        {formatDate(t.date, { day: 'numeric', month: 'short' })}
                         {t.note ? ` · ${t.note}` : ''}
                       </span>
                     </div>

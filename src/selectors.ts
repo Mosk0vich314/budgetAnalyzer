@@ -1,5 +1,6 @@
 import { hasRate, toBaseCents, type RateContext } from './money'
 import type { Account, Category, Transaction, TxDirection } from './types'
+import { formatDate, localISODate } from './dates'
 
 /** Net effect of a transaction on its account balance, in cents. */
 export function signedAmount(t: Transaction): number {
@@ -202,7 +203,7 @@ export function monthlyFlow(
 
 /** Current month as YYYY-MM (used by the calendar-based cash-flow views). */
 export function currentMonth(now = new Date()): string {
-  return now.toISOString().slice(0, 7)
+  return localISODate(now).slice(0, 7)
 }
 
 function ymd(d: Date): string {
@@ -255,14 +256,13 @@ export function periodAt(
   const lastDay = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1)
   // Two weeks in is always inside the cycle's "majority" month.
   const middle = new Date(start.getFullYear(), start.getMonth(), day + 14)
-  const fmt = (d: Date) =>
-    d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  const fmt = (d: Date) => formatDate(d, { day: 'numeric', month: 'short' })
   return {
     start: ymd(start),
     end: ymd(end),
     daysLeft,
     label: `${fmt(start)} – ${fmt(lastDay)}`,
-    shortLabel: middle.toLocaleDateString(undefined, { month: 'short' }),
+    shortLabel: formatDate(middle, { month: 'short' }),
   }
 }
 

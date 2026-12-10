@@ -3,7 +3,14 @@ import { newId, useStore } from '../store'
 import { accountBalance } from '../selectors'
 import { centsToInput, formatCents, parseAmountToCents } from '../money'
 import { COMMON_CURRENCIES, currencyLabel } from '../rates'
-import { BankIcon, CashIcon, ChartIcon, PlusIcon, TrashIcon } from './icons'
+import {
+  BankIcon,
+  CashIcon,
+  ChartIcon,
+  GearIcon,
+  PlusIcon,
+  TrashIcon,
+} from './icons'
 import { BalanceAdjustSheet } from './BalanceAdjust'
 import { Sheet } from './Sheet'
 import type { Account, AccountKind } from '../types'
@@ -32,7 +39,8 @@ const KIND_LABELS: Record<AccountKind, string> = {
   investment: 'Investment',
 }
 
-export function Accounts() {
+/** `onOpenSettings` leads to currency and backup, which have no tab of their own. */
+export function Accounts({ onOpenSettings }: { onOpenSettings: () => void }) {
   const {
     accounts,
     transactions,
@@ -117,6 +125,27 @@ export function Accounts() {
           )
         })}
       </ul>
+
+      {/* Currency and backup have no tab of their own (five tabs at most). */}
+      <div className="section-head">
+        <h2>Settings</h2>
+      </div>
+      <button type="button" className="row" onClick={onOpenSettings}>
+        <span className="tile grey">
+          <GearIcon size={20} />
+        </span>
+        <span className="row-body">
+          <span className="row-title">Currency and backup</span>
+          <span className="row-meta">Main currency, exchange rates, export and import</span>
+        </span>
+        <span
+          className="row-value muted"
+          style={{ fontSize: '1.4rem', fontWeight: 400 }}
+          aria-hidden="true"
+        >
+          ›
+        </span>
+      </button>
 
       {editing && (
         <AccountForm

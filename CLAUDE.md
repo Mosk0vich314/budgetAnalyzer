@@ -11,7 +11,7 @@ account at a time** (or to all of them combined) — see "Account scope" below.
 It is a static single-page app deployed to GitHub Pages and installed on a phone
 as a PWA. There is **no backend** — all data lives in the browser's IndexedDB on
 the device, and the only persistence/portability mechanism is JSON
-export/import (the "Backup" tab).
+export/import (Settings, opened from a row on the Accounts tab).
 
 ## Commands
 
@@ -134,6 +134,18 @@ cycle window. Two entry points hang off it:
   (`CategoryTrend.suggested` = average + 10% headroom, rounded to a clean step).
   Rows start unticked; nothing is ever applied silently.
 
+**Fixed costs.** A category whose spend is the same every cycle (rent, a
+subscription: `isFixedCost` in insights.ts, at least three completed cycles
+all within 5% of their average) sets `CategoryTrend.fixed`. It gets no pace
+comparison (`cyclePace` returns null: rent paid on the 2nd is not "ahead of
+pace", it is paid) and no headroom in its suggested limit. One missed or
+doubled payment makes it variable again, which errs towards the ordinary
+treatment.
+
+**Income categories.** A category with no limit whose net for the cycle is
+money *in* (salary) is not spending: Budgets lists it under "Money in", and
+Trends leaves it out. The maths is unchanged; this is presentation only.
+
 Both write through `withCategoryBudget`, so a limit set here lands in exactly
 the same field the Budgets form would have used — per-account when scoped, the
 global limit otherwise.
@@ -187,6 +199,13 @@ optimistic local mutation of the React arrays; go through the store.
   styles), `formatCents` (Intl currency), `toBaseCents` / `convertCents` /
   `hasRate` (conversion via `settings.rates`; a missing rate falls back to 1:1
   and the dashboard warns). Any new amount input/display must go through these.
+  `formatCents` keeps the phone's number format but forces thousands
+  grouping (Italian skips it on four-digit amounts).
+- `src/dates.ts` — every date shown goes through `formatDate`, which is
+  English (`en-GB`) because every word in the UI is: formatting with the
+  phone's language put "dic" beside English labels. "Today" as YYYY-MM-DD is
+  `localISODate()` — never `toISOString().slice(0, 10)`, which is UTC's day
+  and a day behind in Italy until 1–2 a.m.
 - `src/rates.ts` — currency picker list, `fetchRates` (Frankfurter/ECB, free,
   keyless; fills `settings.rates` only when the user taps "Get latest rates"),
   `rebaseRates` for switching base currency without losing manual rates, and
@@ -258,9 +277,12 @@ optimistic local mutation of the React arrays; go through the store.
   `lastReviewedPeriod`, transfer legs, balance corrections, and any
   `originalAmount`/`originalCurrency` on transactions).
 - `src/App.tsx` + `src/components/*` — floating-pill bottom-tab UI (Overview /
-  Accounts / Activity / Budgets / Trends / Settings), with the account-scope
-  pill above the four scoped tabs (everything but Accounts and Settings). Edit
-  forms are bottom sheets.
+  Accounts / Activity / Budgets / Trends — five tabs at most, so Settings has
+  no tab: it opens from a row at the bottom of Accounts and keeps the Accounts
+  tab lit), with the account-scope pill above the four scoped tabs. Edit
+  forms are bottom sheets. A list of many like entries (a day of Activity,
+  Overview's recent activity) is one surface with hairlines between rows
+  (`.row-list.grouped`), not a stack of separate cards.
   Mobile-first; CSS uses `env(safe-area-inset-*)` for installed-PWA display.
   Shared category presentation (tile colors, emoji choices) lives in
   `src/components/ui.ts`; SVG icons in `src/components/icons.tsx`.

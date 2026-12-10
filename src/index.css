@@ -461,6 +461,13 @@ button:disabled {
   color: var(--danger);
   font-weight: 600;
 }
+.back-link {
+  background: none;
+  padding: 6px 2px;
+  margin-top: 2px;
+  color: var(--ink);
+  font-weight: 600;
+}
 .add-btn {
   display: inline-flex;
   align-items: center;
@@ -833,14 +840,19 @@ select:focus {
   border-color: var(--focus);
   box-shadow: 0 0 0 1px var(--focus);
 }
+/* Each filter is as wide as its longest option and the row wraps, so a
+   label is never cut off ("All categori") — at worst one moves to a second
+   line. */
 .filter-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 6px;
 }
 .filter-select {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--ink);
@@ -855,12 +867,38 @@ select:focus {
   margin: 10px 2px 0;
 }
 .group-head {
-  font-size: 0.76rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin: 18px 2px 8px;
+  margin: 18px 4px 8px;
+}
+
+/* A day of activity is one surface with hairlines between its entries, like
+   a bank statement, rather than a stack of separate cards. */
+.row-list.grouped {
+  gap: 0;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+.row-list.grouped .row {
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+.row-list.grouped > li + li {
+  border-top: 1px solid var(--hairline);
+}
+.row-list.grouped button.row:active {
+  transform: none;
+  background: var(--field);
+}
+/* The surface clips its children, so the ring sits inside the row. */
+.row-list.grouped .row:focus-visible {
+  outline-offset: -3px;
 }
 
 /* Warnings & generic card ----------------------------------------------------*/
@@ -1600,4 +1638,22 @@ select:focus {
 .tune-row.picked .tune-check {
   background: var(--selected);
   border-color: var(--selected);
+}
+
+/* "Reduce motion" on the phone: sheets appear instead of sliding, bars and
+   chart columns jump to their value, and pressed controls don't shrink. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  button.row:active,
+  .scope-pill:active,
+  .review-bar:active {
+    transform: none;
+  }
 }

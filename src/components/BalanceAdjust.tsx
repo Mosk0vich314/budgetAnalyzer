@@ -3,6 +3,7 @@ import { newId, useStore } from '../store'
 import { accountBalance, balanceCorrection } from '../selectors'
 import { centsToInput, formatCents, parseAmountToCents } from '../money'
 import { Sheet } from './Sheet'
+import { localISODate } from '../dates'
 import type { Account, Transaction } from '../types'
 
 /**
@@ -24,7 +25,7 @@ export function BalanceAdjustSheet({
   const current = accountBalance(account, transactions)
 
   const [actual, setActual] = useState(centsToInput(current))
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(localISODate())
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
 

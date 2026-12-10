@@ -32,12 +32,25 @@ export function parseAmountToCents(input: string): number | null {
   return negative ? -cents : cents
 }
 
-/** Format cents into a localized currency string. */
+const formatters = new Map<string, Intl.NumberFormat>()
+
+/**
+ * Format cents as a currency string in the phone's number format. Grouping is
+ * forced on: some locales (Italian, Spanish) skip the thousands separator on
+ * four-digit amounts, so "9707,47 €" sat beside "15.350,00 €" in one list.
+ */
 export function formatCents(cents: number, currency = 'EUR'): string {
-  return new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency,
-  }).format(cents / 100)
+  let f = formatters.get(currency)
+  if (!f) {
+    f = new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency,
+      // 'always' is ES2023; the lib here is ES2022, which types it as boolean.
+      useGrouping: 'always' as unknown as boolean,
+    })
+    formatters.set(currency, f)
+  }
+  return f.format(cents / 100)
 }
 
 /** Plain decimal string (no currency symbol) for editable inputs. */

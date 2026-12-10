@@ -31,6 +31,15 @@ const RANGES = [3, 6, 12] as const
  * real rather than "under budget" every day until the last.
  */
 function paceNote(trend: CategoryTrend, currency: string): string | null {
+  if (trend.fixed) {
+    if (!trend.points[trend.points.length - 1]?.partial) return null
+    const usual = formatCents(trend.average, currency)
+    if (trend.current <= 0) return `Fixed cost, usually ${usual}: not paid yet this cycle.`
+    if (trend.current >= trend.average * 0.95) {
+      return `Fixed cost, usually ${usual}: paid for this cycle.`
+    }
+    return `Fixed cost, usually ${usual}: ${formatCents(trend.current, currency)} paid so far this cycle.`
+  }
   const pace = cyclePace(trend)
   if (!pace) return null
   if (pace.expected <= 0) return null
@@ -68,9 +77,10 @@ export function Trends() {
   )
   const totals = useMemo(() => budgetedTotals(trends, periods), [trends, periods])
   // A category with no limit and nothing spent has no trend to show — an empty
-  // chart under a zero average is noise. Budgets still lists it.
+  // chart under a zero average is noise. Nor does one that only ever receives
+  // money (salary): this tab charts spending. Budgets still lists both.
   const shown = trends.filter(
-    (t) => t.budget > 0 || t.peak !== 0 || t.average !== 0,
+    (t) => t.budget > 0 || t.peak > 0 || t.average > 0,
   )
 
   // The review always looks at the last *completed* cycle, whatever range the

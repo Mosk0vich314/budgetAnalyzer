@@ -13,7 +13,6 @@ import {
   ActivityIcon,
   TargetIcon,
   TrendIcon,
-  GearIcon,
 } from './components/icons'
 import { useStore } from './store'
 
@@ -25,13 +24,14 @@ type Tab =
   | 'trends'
   | 'settings'
 
+// Five tabs at most: Settings (currency and backup) is opened from Accounts,
+// and the tab bar keeps Accounts lit while it is open.
 const TABS: { id: Tab; label: string; Icon: ComponentType<{ size?: number }> }[] = [
   { id: 'dashboard', label: 'Overview', Icon: HomeIcon },
   { id: 'accounts', label: 'Accounts', Icon: WalletIcon },
   { id: 'transactions', label: 'Activity', Icon: ActivityIcon },
   { id: 'budgets', label: 'Budgets', Icon: TargetIcon },
   { id: 'trends', label: 'Trends', Icon: TrendIcon },
-  { id: 'settings', label: 'Settings', Icon: GearIcon },
 ]
 
 /** Tabs that show one account at a time and so carry the scope switcher. */
@@ -58,26 +58,34 @@ export function App() {
         ) : (
           <>
             {tab === 'dashboard' && <Dashboard />}
-            {tab === 'accounts' && <Accounts />}
+            {tab === 'accounts' && (
+              <Accounts onOpenSettings={() => setTab('settings')} />
+            )}
             {tab === 'transactions' && <Transactions />}
             {tab === 'budgets' && <Budgets />}
             {tab === 'trends' && <Trends />}
-            {tab === 'settings' && <Settings />}
+            {tab === 'settings' && (
+              <Settings onBack={() => setTab('accounts')} />
+            )}
           </>
         )}
       </main>
 
       <nav className="tabbar">
-        {TABS.map(({ id, label, Icon }) => (
+        {TABS.map(({ id, label, Icon }) => {
+          const active = id === (tab === 'settings' ? 'accounts' : tab)
+          return (
           <button
             key={id}
-            className={id === tab ? 'tab active' : 'tab'}
+            className={active ? 'tab active' : 'tab'}
+            aria-current={active ? 'page' : undefined}
             onClick={() => setTab(id)}
           >
             <Icon size={21} />
             <span className="tab-label">{label}</span>
           </button>
-        ))}
+          )
+        })}
       </nav>
     </div>
   )

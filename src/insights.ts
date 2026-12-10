@@ -76,19 +76,37 @@ export interface CategoryTrend {
   previous: number
   /** A limit derived from history — see `suggestBudget`. 0 without history. */
   suggested: number
+  /**
+   * Costs the same every cycle (rent, a subscription) — see `isFixedCost`.
+   * Pace and headroom mean nothing for it: it is paid once, in full.
+   */
+  fixed: boolean
 }
 
 /**
  * A limit that history says would hold: the average plus 10% headroom, rounded
  * up to a readable step. Budgets people can actually keep are round numbers,
  * and a limit set at exactly the average is broken half the time by definition.
+ * A fixed cost gets no headroom — rent of 950 every month needs a limit of
+ * 950, not 1050.
  */
-export function suggestBudget(average: number): number {
+export function suggestBudget(average: number, fixed = false): number {
   if (average <= 0) return 0
-  const units = (average * 1.1) / 100
+  const units = (average * (fixed ? 1 : 1.1)) / 100
   const step =
     units < 20 ? 1 : units < 100 ? 5 : units < 500 ? 10 : units < 2000 ? 25 : 100
   return Math.ceil(units / step) * step * 100
+}
+
+/**
+ * Whether a category costs the same every cycle: at least three completed
+ * cycles, all within 5% of their average. A single missed or doubled payment
+ * makes it variable again, which errs towards the ordinary treatment.
+ */
+export function isFixedCost(settled: TrendPoint[], average: number): boolean {
+  if (settled.length < 3 || average <= 0) return false
+  const spends = settled.map((p) => p.spent)
+  return Math.max(...spends) - Math.min(...spends) <= average * 0.05
 }
 
 /** Earliest date carrying in-scope cash flow, or '' when there is none. */
@@ -154,6 +172,7 @@ export function categoryTrends(
       const settled = points.filter((p) => !p.partial && !p.blank)
       const total = settled.reduce((sum, p) => sum + p.spent, 0)
       const average = settled.length ? Math.round(total / settled.length) : 0
+      const fixed = isFixedCost(settled, average)
       return {
         category,
         budget,
@@ -165,7 +184,8 @@ export function categoryTrends(
           budget > 0 ? settled.filter((p) => p.spent > budget).length : 0,
         current: points[lastIndex]?.spent ?? 0,
         previous: settled.length ? settled[settled.length - 1].spent : 0,
-        suggested: suggestBudget(average),
+        suggested: suggestBudget(average, fixed),
+        fixed,
       }
     })
     .sort((a, b) => {
@@ -195,14 +215,16 @@ export interface Pace {
  * The pro-rating is the whole point: measuring a half-finished cycle against a
  * whole-cycle average would report every category as comfortably under until
  * the very last day, which is worse than saying nothing at all. Returns null
- * when there is no history to compare against, or when the cycle is too young
- * for the comparison to mean anything.
+ * when there is no history to compare against, when the cycle is too young
+ * for the comparison to mean anything, or for a fixed cost: rent paid on the
+ * 2nd is not "ahead of pace", it is simply paid.
  */
 export function cyclePace(trend: CategoryTrend): Pace | null {
   const point = trend.points[trend.points.length - 1]
   if (!point?.partial || trend.sampleSize === 0 || trend.average <= 0) {
     return null
   }
+  if (trend.fixed) return null
   const total = daysBetween(point.period.start, point.period.end)
   if (total <= 0) return null
   // daysLeft counts today, so a cycle on its opening day has one day elapsed.

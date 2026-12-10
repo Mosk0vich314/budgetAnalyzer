@@ -18,6 +18,7 @@ import {
   TrashIcon,
 } from './icons'
 import { tileClass } from './ui'
+import { formatDate, localISODate } from '../dates'
 import { Sheet } from './Sheet'
 import { atRate, useDailyRate } from './useDailyRate'
 import type { RateState } from './useDailyRate'
@@ -29,23 +30,18 @@ import type {
   TxDirection,
 } from '../types'
 
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
-/** "Today" / "Yesterday" / localized date for the Activity group headers. */
+/** "Today" / "Yesterday" / "Wed 9 Dec" for the Activity day headers. */
 function dateLabel(iso: string): string {
   const today = new Date()
   const yesterday = new Date()
   yesterday.setDate(today.getDate() - 1)
-  if (iso === todayISO()) return 'Today'
-  if (iso === yesterday.toISOString().slice(0, 10)) return 'Yesterday'
-  const d = new Date(`${iso}T00:00:00`)
-  return d.toLocaleDateString(undefined, {
+  if (iso === localISODate(today)) return 'Today'
+  if (iso === localISODate(yesterday)) return 'Yesterday'
+  return formatDate(iso, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-    ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}),
+    ...(iso.slice(0, 4) !== String(today.getFullYear()) ? { year: 'numeric' } : {}),
   })
 }
 
@@ -186,7 +182,7 @@ export function Transactions() {
         direction: 'out',
         categoryId: undefined,
         note: '',
-        date: todayISO(),
+        date: localISODate(),
         createdAt: new Date().toISOString(),
       },
     })
@@ -297,7 +293,7 @@ export function Transactions() {
       {groups.map((g) => (
         <div key={g.date}>
           <div className="group-head">{dateLabel(g.date)}</div>
-          <ul className="row-list">
+          <ul className="row-list grouped">
             {g.items.map((e) => {
               const t = e.tx
               if (t.transferId) {
@@ -894,10 +890,7 @@ function TransactionForm({
 
 /** Short date for rate notes, e.g. "9 Dec". */
 function rateDay(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-  })
+  return formatDate(iso, { day: 'numeric', month: 'short' })
 }
 
 /**

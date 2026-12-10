@@ -10,7 +10,8 @@ import type { Category } from '../types'
 
 // Set limits from what actually happened, rather than from what you meant to
 // spend. Each row offers one number — `CategoryTrend.suggested`, the average
-// plus 10% headroom, rounded — and the user picks which ones to take.
+// plus 10% headroom (none for a cost that is the same every cycle), rounded —
+// and the user picks which ones to take.
 //
 // Two rules keep this from being a random-number generator:
 // - A category with no completed cycles of history gets no suggestion at all.
@@ -76,7 +77,8 @@ export function BudgetTunerSheet({
       <header className="review-head">
         <h2>Tune limits from history</h2>
         <span className="muted small">
-          Each suggestion is your average plus 10% headroom, rounded
+          Each suggestion is your average plus 10% headroom, rounded. Costs that
+          are the same every cycle get no headroom
           {activeAccount ? ` · ${activeAccount.name}` : ' · All accounts'}
         </span>
       </header>
@@ -110,6 +112,7 @@ export function BudgetTunerSheet({
                       {trend.sampleSize}{' '}
                       {trend.sampleSize === 1 ? 'cycle' : 'cycles'}
                       {trend.sampleSize === 1 ? ' (thin evidence)' : ''}
+                      {trend.fixed ? ' · same every cycle' : ''}
                     </span>
                   </span>
                   <span className="tune-target">

@@ -62,6 +62,12 @@ export function Budgets() {
     scope,
   )
   const hasBudgets = summary.totalBudget > 0
+  // A category with no limit whose money mostly comes *in* (salary) is not
+  // spending; listed with the spending it read as "−2.480,00 € spent". It
+  // gets its own short list instead.
+  const isIncome = (r: (typeof rows)[number]) => r.budget <= 0 && r.spent < 0
+  const spendRows = rows.filter((r) => !isIncome(r))
+  const incomeRows = rows.filter(isIncome)
 
   function startNew() {
     setEditing({
@@ -138,7 +144,7 @@ export function Budgets() {
             <h2>Categories</h2>
           </div>
           <ul className="row-list">
-            {rows.map(({ category, budget, spent, remaining, over }) => (
+            {spendRows.map(({ category, budget, spent, remaining, over }) => (
               <li key={category.id}>
                 <button type="button" className="row budget-row" onClick={() => setEditing(category)}>
                   <span className="budget-row-head">
@@ -180,6 +186,35 @@ export function Budgets() {
               </li>
             ))}
           </ul>
+          {incomeRows.length > 0 && (
+            <>
+              <div className="section-head">
+                <h2>Money in</h2>
+              </div>
+              <ul className="row-list">
+                {incomeRows.map(({ category, spent }) => (
+                  <li key={category.id}>
+                    <button
+                      type="button"
+                      className="row"
+                      onClick={() => setEditing(category)}
+                    >
+                      <span className={tileClass(category.color)}>
+                        <span className="emoji">{category.emoji}</span>
+                      </span>
+                      <span className="row-body">
+                        <span className="row-title">{category.name}</span>
+                        <span className="row-meta">Received this cycle</span>
+                      </span>
+                      <span className="row-value amount-in">
+                        +{formatCents(-spent, currency)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </>
       )}
 
