@@ -23,6 +23,8 @@
   --out: #c8503e; /* money out — a warm brick that sits beside the orange */
   --danger: #c8503e;
   --hairline: #ecddc6;
+  --warn: #b07416; /* a budget 90%+ used: ochre, kept clear of action orange */
+  --warn-ink: #8a5a13; /* warning text: 6:1 on white */
 
   /* Quiet surfaces */
   --field: #fbf3e7; /* inputs, chips, quiet fills inside cards */
@@ -238,6 +240,10 @@ h2 {
   background: var(--cream);
   color: var(--denim);
 }
+.stat-badge.in {
+  background: var(--in-soft);
+  color: var(--in);
+}
 .stat-badge.out {
   background: var(--out-soft);
   color: var(--out);
@@ -359,6 +365,31 @@ button.row:active {
 .row-meta {
   font-size: 0.78rem;
   color: var(--muted);
+}
+/* Amounts in lists line up digit for digit. */
+.row-value,
+.flow-net,
+.flow-detail,
+.share-new,
+.stepper-value,
+.tune-target,
+.budget-mini-foot,
+.budget-hero-foot {
+  font-variant-numeric: tabular-nums;
+}
+/* An amount with a small caption above it ("Limit", "Raise to"). */
+.value-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+}
+.value-caption {
+  font-family: 'Hanken Grotesk', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0;
 }
 .row-value {
   margin-left: auto;
@@ -645,6 +676,14 @@ select:focus {
 .bar-fill.over {
   background: var(--out);
 }
+/* 90% or more used: a heads-up before the over state, in ochre (not orange,
+   which means "act here"). The amount beside it changes colour too. */
+.bar-fill.near {
+  background: var(--warn);
+}
+.amount-near {
+  color: var(--warn-ink);
+}
 
 /* Budgets: hero + mini + rows ---------------------------------------------*/
 .budget-hero {
@@ -743,11 +782,9 @@ select:focus {
   gap: 2px;
 }
 .cycle-label {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   color: var(--muted);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .cycle-range {
   font-weight: 700;
@@ -1024,13 +1061,6 @@ select:focus {
   line-height: 1.2;
   min-width: 0;
 }
-.scope-label {
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
 .scope-name {
   font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 700;
@@ -1073,6 +1103,9 @@ select:focus {
 .scope-note {
   margin: 10px 2px 0;
   line-height: 1.45;
+}
+.scope-note + .row-list {
+  margin-top: 14px;
 }
 .row-action {
   margin-left: 10px;
@@ -1656,4 +1689,17 @@ select:focus {
   .review-bar:active {
     transform: none;
   }
+}
+
+/* First run: no accounts yet, so Overview offers the two ways to start. */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 18vh;
+}
+.welcome p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  line-height: 1.5;
 }

@@ -38,7 +38,14 @@ const TABS: { id: Tab; label: string; Icon: ComponentType<{ size?: number }> }[]
 const SCOPED_TABS: Tab[] = ['dashboard', 'transactions', 'budgets', 'trends']
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('dashboard')
+  const [tab, setTabState] = useState<Tab>('dashboard')
+  // First run: Overview's "Add your first account" lands on Accounts with
+  // the form already open.
+  const [addingAccount, setAddingAccount] = useState(false)
+  const setTab = (next: Tab, adding = false) => {
+    setAddingAccount(adding)
+    setTabState(next)
+  }
   const { loading, accounts } = useStore()
 
   // Accounts and Settings manage everything at once, so they show no switcher.
@@ -57,9 +64,17 @@ export function App() {
           <p className="muted">Loading…</p>
         ) : (
           <>
-            {tab === 'dashboard' && <Dashboard />}
+            {tab === 'dashboard' && (
+              <Dashboard
+                onAddAccount={() => setTab('accounts', true)}
+                onRestore={() => setTab('settings')}
+              />
+            )}
             {tab === 'accounts' && (
-              <Accounts onOpenSettings={() => setTab('settings')} />
+              <Accounts
+                onOpenSettings={() => setTab('settings')}
+                startAdding={addingAccount}
+              />
             )}
             {tab === 'transactions' && <Transactions />}
             {tab === 'budgets' && <Budgets />}

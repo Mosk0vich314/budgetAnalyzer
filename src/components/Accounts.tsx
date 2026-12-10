@@ -39,8 +39,29 @@ const KIND_LABELS: Record<AccountKind, string> = {
   investment: 'Investment',
 }
 
-/** `onOpenSettings` leads to currency and backup, which have no tab of their own. */
-export function Accounts({ onOpenSettings }: { onOpenSettings: () => void }) {
+function blankAccount(): Account {
+  return {
+    id: newId(),
+    name: '',
+    kind: 'bank',
+    openingBalance: 0,
+    currency: 'EUR',
+    archived: false,
+    createdAt: new Date().toISOString(),
+  }
+}
+
+/**
+ * `onOpenSettings` leads to currency and backup, which have no tab of their
+ * own. `startAdding` opens the new-account form straight away (first run).
+ */
+export function Accounts({
+  onOpenSettings,
+  startAdding = false,
+}: {
+  onOpenSettings: () => void
+  startAdding?: boolean
+}) {
   const {
     accounts,
     transactions,
@@ -49,7 +70,9 @@ export function Accounts({ onOpenSettings }: { onOpenSettings: () => void }) {
     saveAccount,
     removeAccount,
   } = useStore()
-  const [editing, setEditing] = useState<Account | null>(null)
+  const [editing, setEditing] = useState<Account | null>(() =>
+    startAdding ? blankAccount() : null,
+  )
   const [adjusting, setAdjusting] = useState<Account | null>(null)
 
   return (
@@ -58,17 +81,7 @@ export function Accounts({ onOpenSettings }: { onOpenSettings: () => void }) {
         <h1>Accounts</h1>
         <button
           className="add-btn"
-          onClick={() =>
-            setEditing({
-              id: newId(),
-              name: '',
-              kind: 'bank',
-              openingBalance: 0,
-              currency: 'EUR',
-              archived: false,
-              createdAt: new Date().toISOString(),
-            })
-          }
+          onClick={() => setEditing(blankAccount())}
         >
           <PlusIcon size={18} /> Add
         </button>
@@ -240,9 +253,9 @@ function AccountForm({
           onChange={(e) => setOpening(e.target.value)}
         />
         <span className="field-hint">
-          What the account held before any transaction was logged. To fix a
-          balance that has drifted, use “Adjust” above instead — it keeps
-          the correction visible in Activity.
+          {isExisting
+            ? 'What the account held before any transaction was logged. To fix a balance that has drifted, use “Adjust” above instead — it keeps the correction visible in Activity.'
+            : 'What the account holds today, before you log anything in the app.'}
         </span>
       </label>
       <label>

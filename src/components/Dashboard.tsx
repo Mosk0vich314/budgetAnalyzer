@@ -46,6 +46,13 @@ const KIND_LABELS: Record<AccountKind, string> = {
   investment: 'Investment',
 }
 
+/** The last day of a cycle; `Period.end` is the (exclusive) next start. */
+function lastDayOf(end: string): Date {
+  const d = new Date(`${end}T00:00:00`)
+  d.setDate(d.getDate() - 1)
+  return d
+}
+
 /** Pretty month label, e.g. "2024-03" -> "March 2024". */
 function monthLabel(ym: string): string {
   const [y, m] = ym.split('-').map(Number)
@@ -55,7 +62,17 @@ function monthLabel(ym: string): string {
   })
 }
 
-export function Dashboard() {
+/**
+ * `onAddAccount` / `onRestore` serve the first run: with no accounts there is
+ * nothing to summarise, so Overview offers the two ways to start instead.
+ */
+export function Dashboard({
+  onAddAccount,
+  onRestore,
+}: {
+  onAddAccount: () => void
+  onRestore: () => void
+}) {
   const { accounts, transactions, categories, settings, activeAccount, scope } =
     useStore()
   const [adjusting, setAdjusting] = useState(false)
@@ -117,6 +134,22 @@ export function Dashboard() {
     lastReview.totalBudget > 0 &&
     settings.lastReviewedPeriod !== lastCycle.start
 
+  if (accounts.length === 0) {
+    return (
+      <section className="welcome">
+        <h1>Start with an account</h1>
+        <p>
+          Add the bank account, cash or investments you want to keep track of.
+          Your data stays on this phone.
+        </p>
+        <button className="primary" onClick={onAddAccount}>
+          Add your first account
+        </button>
+        <button onClick={onRestore}>Restore a backup</button>
+      </section>
+    )
+  }
+
   return (
     <section>
       <div className="hero">
@@ -150,7 +183,7 @@ export function Dashboard() {
       {!activeAccount && totals.missingRates.length > 0 && (
         <div className="warn-card">
           No exchange rate for {totals.missingRates.join(', ')} — those balances
-          are counted 1:1. Set rates in the Settings tab.
+          are counted 1:1. Set them under Accounts → Currency and backup.
         </div>
       )}
 
@@ -175,10 +208,10 @@ export function Dashboard() {
       {reviewing && <MonthReviewSheet onClose={() => setReviewing(false)} />}
 
       <div className="stat-grid">
-        <div className="stat-card dark">
+        <div className="stat-card">
           <div className="stat-top">
             <span className="stat-label">In this month</span>
-            <span className="stat-badge">
+            <span className="stat-badge in">
               <ArrowUpIcon size={20} />
             </span>
           </div>
@@ -198,8 +231,15 @@ export function Dashboard() {
       {budget.totalBudget > 0 && (
         <div className="budget-mini">
           <div className="budget-mini-head">
+            {/* The budget runs on its own cycle; only say "month" when the
+                cycle is the calendar month (the cards above are calendar). */}
             <span className="hero-label">
-              Left this month
+              {settings.monthStartDay === 1
+                ? 'Left this month'
+                : `Left until ${formatDate(lastDayOf(period.end), {
+                    day: 'numeric',
+                    month: 'short',
+                  })}`}
             </span>
             <span className="budget-mini-amount">
               {formatCents(Math.max(0, budget.remaining), currency)}
@@ -207,7 +247,13 @@ export function Dashboard() {
           </div>
           <div className="bar">
             <span
-              className={budget.remaining < 0 ? 'bar-fill over' : 'bar-fill'}
+              className={
+                budget.remaining < 0
+                  ? 'bar-fill over'
+                  : budgetPct >= 90
+                    ? 'bar-fill near'
+                    : 'bar-fill'
+              }
               style={{ width: `${budgetPct}%` }}
             />
           </div>
@@ -299,7 +345,7 @@ export function Dashboard() {
               No accounts yet. Add your first one under Accounts.
             </div>
           ) : (
-            <ul className="row-list">
+            <ul className="row-list grouped">
               {active.map((a) => {
                 const Icon = KIND_ICON[a.kind]
                 return (

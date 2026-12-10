@@ -116,7 +116,11 @@ export function BudgetTunerSheet({
                     </span>
                   </span>
                   <span className="tune-target">
-                    <span className={up ? 'amount-out' : 'amount-in'}>
+                    {/* Direction in words: red would read as "over budget". */}
+                    <span className="value-stack">
+                      <span className="value-caption">
+                        {isNew ? 'Set to' : up ? 'Raise to' : 'Lower to'}
+                      </span>
                       {formatCents(trend.suggested, currency)}
                     </span>
                     <span className="tune-check" aria-hidden="true">

@@ -211,15 +211,14 @@ export function Trends() {
                           : 'No completed cycles yet'}
                       </span>
                     </div>
-                    <span
-                      className={
-                        trend.budget > 0 ? 'row-value' : 'row-value muted'
-                      }
-                    >
-                      {trend.budget > 0
-                        ? formatCents(trend.budget, currency)
-                        : 'No limit'}
-                    </span>
+                    {trend.budget > 0 ? (
+                      <span className="row-value value-stack">
+                        <span className="value-caption">Limit</span>
+                        {formatCents(trend.budget, currency)}
+                      </span>
+                    ) : (
+                      <span className="row-value muted">No limit</span>
+                    )}
                   </header>
 
                   <TrendChart

@@ -293,7 +293,10 @@ optimistic local mutation of the React arrays; go through the store.
 - Colors: use the named tokens in `:root` of `index.css`, not raw hex.
   **Orange (`--accent`) means "the one action to take on this screen"** —
   never decoration, selection or a data fill; selection is `--selected`
-  (denim). One orange button per screen.
+  (denim). One orange button per screen. A budget 90%+ used shows in ochre
+  (`--warn`, `.bar-fill.near`) before it turns red when over.
+- With no accounts, Overview is a first-run screen (add an account, or
+  restore a backup) rather than a dashboard of zeros.
 
 ### Conventions
 

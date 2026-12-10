@@ -63,12 +63,15 @@ export function AccountSwitcher() {
 
   return (
     <>
-      <button className="scope-pill" onClick={() => setOpen(true)}>
+      <button
+        className="scope-pill"
+        aria-label={`Viewing ${activeAccount ? activeAccount.name : 'all accounts'}, ${balance}. Switch account`}
+        onClick={() => setOpen(true)}
+      >
         <span className={activeAccount ? 'scope-badge' : 'scope-badge all'}>
           {activeAccount ? initials(activeAccount.name) : <WalletIcon size={20} />}
         </span>
         <span className="scope-text">
-          <span className="scope-label">Viewing</span>
           <span className="scope-name">
             {activeAccount ? activeAccount.name : 'All accounts'}
           </span>

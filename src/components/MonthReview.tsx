@@ -139,14 +139,21 @@ export function MonthReviewSheet({
                     {formatCents(row.budget, currency)}
                   </span>
                 </div>
+                {/* The cycle is over, so nothing is "left": say how it ended. */}
                 <span
                   className={
-                    row.over ? 'row-value amount-out' : 'row-value amount-in'
+                    row.over
+                      ? 'row-value amount-out'
+                      : row.remaining === 0
+                        ? 'row-value'
+                        : 'row-value amount-in'
                   }
                 >
                   {row.over
-                    ? `${formatCents(-row.remaining, currency)} over`
-                    : `${formatCents(row.remaining, currency)} left`}
+                    ? `Over by ${formatCents(-row.remaining, currency)}`
+                    : row.remaining === 0
+                      ? 'On budget'
+                      : `Under by ${formatCents(row.remaining, currency)}`}
                 </span>
               </li>
             ))}
@@ -168,7 +175,7 @@ export function MonthReviewSheet({
 
           {review.surplus > 0 && !sharing && (
             <button onClick={() => setSharing(true)}>
-              Put the {formatCents(review.surplus, currency)} to work
+              Raise limits by up to {formatCents(review.surplus, currency)}
             </button>
           )}
 

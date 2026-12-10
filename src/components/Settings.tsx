@@ -14,6 +14,7 @@ import { formatDate } from '../dates'
 export function Settings({ onBack }: { onBack: () => void }) {
   const { accounts, transactions, settings, saveSettings, reload } = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
+  const hasData = accounts.length > 0 || transactions.length > 0
   const [message, setMessage] = useState<string | null>(null)
   const [rateMessage, setRateMessage] = useState<string | null>(null)
   const [fetching, setFetching] = useState(false)
@@ -196,10 +197,21 @@ export function Settings({ onBack }: { onBack: () => void }) {
       </div>
 
       <div className="stack">
-        <button className="primary" onClick={() => void exportBackup()}>
+        {/* One orange button: exporting an empty app is pointless, so on a
+            fresh install restoring a backup is the thing to do. */}
+        <button
+          className={hasData ? 'primary' : undefined}
+          disabled={!hasData}
+          onClick={() => void exportBackup()}
+        >
           Export backup (.json)
         </button>
-        <button onClick={() => fileRef.current?.click()}>Import backup…</button>
+        <button
+          className={hasData ? undefined : 'primary'}
+          onClick={() => fileRef.current?.click()}
+        >
+          Import backup…
+        </button>
         <input
           ref={fileRef}
           type="file"

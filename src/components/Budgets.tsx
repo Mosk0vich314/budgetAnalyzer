@@ -164,7 +164,9 @@ export function Budgets() {
                           ? 'row-value muted'
                           : over
                             ? 'row-value amount-out'
-                            : 'row-value amount-in'
+                            : pct(spent, budget) >= 90
+                              ? 'row-value amount-near'
+                              : 'row-value amount-in'
                       }
                     >
                       {budget <= 0
@@ -177,7 +179,13 @@ export function Budgets() {
                   {budget > 0 && (
                     <span className="bar">
                       <span
-                        className={over ? 'bar-fill over' : 'bar-fill'}
+                        className={
+                          over
+                            ? 'bar-fill over'
+                            : pct(spent, budget) >= 90
+                              ? 'bar-fill near'
+                              : 'bar-fill'
+                        }
                         style={{ width: `${pct(spent, budget)}%` }}
                       />
                     </span>
