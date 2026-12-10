@@ -18,6 +18,9 @@ import {
   TrashIcon,
 } from './icons'
 import { tileClass } from './ui'
+import { Sheet } from './Sheet'
+import { atRate, useDailyRate } from './useDailyRate'
+import type { RateState } from './useDailyRate'
 import type {
   Account,
   AppSettings,
@@ -309,34 +312,36 @@ export function Transactions() {
                   : undefined
                 const shown = leg ?? from ?? t
                 return (
-                  <li key={e.key} className="row" onClick={() => openEntry(e)}>
-                    <span className="tile cream">
-                      <TransferIcon size={20} />
-                    </span>
-                    <div className="row-body">
-                      <span className="row-title">
-                        {from ? accountName(from.accountId) : '?'} →{' '}
-                        {to ? accountName(to.accountId) : '?'}
+                  <li key={e.key}>
+                    <button type="button" className="row" onClick={() => openEntry(e)}>
+                      <span className="tile cream">
+                        <TransferIcon size={20} />
                       </span>
-                      <span className="row-meta">
-                        Transfer{t.note ? ` · ${t.note}` : ''}
-                        {crossCurrency && to
-                          ? ` · ${formatCents(to.amount, accountCurrency(to.accountId))} received`
-                          : ''}
+                      <span className="row-body">
+                        <span className="row-title">
+                          {from ? accountName(from.accountId) : '?'} →{' '}
+                          {to ? accountName(to.accountId) : '?'}
+                        </span>
+                        <span className="row-meta">
+                          Transfer{t.note ? ` · ${t.note}` : ''}
+                          {crossCurrency && to
+                            ? ` · ${formatCents(to.amount, accountCurrency(to.accountId))} received`
+                            : ''}
+                        </span>
                       </span>
-                    </div>
-                    <span
-                      className={
-                        !leg
-                          ? 'row-value muted'
-                          : leg.direction === 'in'
-                            ? 'row-value amount-in'
-                            : 'row-value amount-out'
-                      }
-                    >
-                      {leg ? (leg.direction === 'in' ? '+' : '−') : ''}
-                      {formatCents(shown.amount, accountCurrency(shown.accountId))}
-                    </span>
+                      <span
+                        className={
+                          !leg
+                            ? 'row-value muted'
+                            : leg.direction === 'in'
+                              ? 'row-value amount-in'
+                              : 'row-value amount-out'
+                        }
+                      >
+                        {leg ? (leg.direction === 'in' ? '+' : '−') : ''}
+                        {formatCents(shown.amount, accountCurrency(shown.accountId))}
+                      </span>
+                    </button>
                   </li>
                 )
               }
@@ -346,56 +351,58 @@ export function Transactions() {
                 ? 'Balance adjustment'
                 : (cat?.name ?? (isIn ? 'Income' : 'Uncategorized'))
               return (
-                <li key={e.key} className="row" onClick={() => openEntry(e)}>
-                  <span
-                    className={
-                      t.adjustment
-                        ? 'tile grey'
-                        : cat
-                          ? tileClass(cat.color)
-                          : isIn
-                            ? 'tile in'
-                            : 'tile out'
-                    }
-                  >
-                    {t.adjustment ? (
-                      <AdjustIcon size={20} />
-                    ) : cat ? (
-                      <span className="emoji">{cat.emoji}</span>
-                    ) : isIn ? (
-                      <ArrowUpIcon size={20} />
-                    ) : (
-                      <ArrowDownIcon size={20} />
-                    )}
-                  </span>
-                  <div className="row-body">
-                    <span className="row-title">{title}</span>
-                    <span className="row-meta">
-                      {[
-                        // The account is the scope when one is active — no
-                        // point repeating it on every row.
-                        activeAccount ? '' : accountName(t.accountId),
-                        // What was actually paid, when it wasn't in the
-                        // account's currency.
-                        t.originalCurrency && t.originalAmount
-                          ? formatCents(t.originalAmount, t.originalCurrency)
-                          : '',
-                        t.note,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ') ||
-                        // Keep the row two lines tall even with nothing to say.
-                        (t.adjustment
-                          ? 'Correction — not counted as flow'
-                          : isIn
-                            ? 'Money in'
-                            : 'Money out')}
+                <li key={e.key}>
+                  <button type="button" className="row" onClick={() => openEntry(e)}>
+                    <span
+                      className={
+                        t.adjustment
+                          ? 'tile grey'
+                          : cat
+                            ? tileClass(cat.color)
+                            : isIn
+                              ? 'tile in'
+                              : 'tile out'
+                      }
+                    >
+                      {t.adjustment ? (
+                        <AdjustIcon size={20} />
+                      ) : cat ? (
+                        <span className="emoji">{cat.emoji}</span>
+                      ) : isIn ? (
+                        <ArrowUpIcon size={20} />
+                      ) : (
+                        <ArrowDownIcon size={20} />
+                      )}
                     </span>
-                  </div>
-                  <span className={isIn ? 'row-value amount-in' : 'row-value amount-out'}>
-                    {isIn ? '+' : '−'}
-                    {formatCents(t.amount, accountCurrency(t.accountId))}
-                  </span>
+                    <span className="row-body">
+                      <span className="row-title">{title}</span>
+                      <span className="row-meta">
+                        {[
+                          // The account is the scope when one is active — no
+                          // point repeating it on every row.
+                          activeAccount ? '' : accountName(t.accountId),
+                          // What was actually paid, when it wasn't in the
+                          // account's currency.
+                          t.originalCurrency && t.originalAmount
+                            ? formatCents(t.originalAmount, t.originalCurrency)
+                            : '',
+                          t.note,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ') ||
+                          // Keep the row two lines tall even with nothing to say.
+                          (t.adjustment
+                            ? 'Correction — not counted as flow'
+                            : isIn
+                              ? 'Money in'
+                              : 'Money out')}
+                      </span>
+                    </span>
+                    <span className={isIn ? 'row-value amount-in' : 'row-value amount-out'}>
+                      {isIn ? '+' : '−'}
+                      {formatCents(t.amount, accountCurrency(t.accountId))}
+                    </span>
+                  </button>
                 </li>
               )
             })}
@@ -503,32 +510,57 @@ function TransactionForm({
   const receivedCents = parseAmountToCents(received)
   const amountValid = cents !== null && cents > 0
 
+  // The ECB rate for this transaction's own date, looked up as soon as the
+  // amount is in another currency (or a transfer crosses currencies). The rates
+  // in Settings are only the fallback when the lookup fails.
+  const entryRate = useDailyRate(entryCurrency, accountCurrency, date, foreign)
+  const transferRate = useDailyRate(fromCurrency, toCurrency, date, crossCurrency)
+
   /** Automatic conversion of the typed amount into the account's currency. */
   const autoConverted =
     foreign && amountValid
-      ? convertCents(Math.abs(cents), entryCurrency, accountCurrency, settings)
+      ? (atRate(Math.abs(cents), entryRate) ??
+        convertCents(Math.abs(cents), entryCurrency, accountCurrency, settings))
       : null
   const convertedOverride = parseAmountToCents(converted)
+  const hasOverride = convertedOverride !== null && convertedOverride > 0
   /** What will actually be stored on the transaction, in account currency. */
   const storedAmount = !amountValid
     ? 0
     : !foreign
       ? Math.abs(cents)
-      : convertedOverride !== null && convertedOverride > 0
+      : hasOverride
         ? Math.abs(convertedOverride)
         : (autoConverted ?? 0)
-  // Without a rate for both sides the conversion would silently be 1:1.
+  // Without any rate the conversion would silently be 1:1, so then the
+  // account-currency amount has to be typed.
+  const settingsRate = (a: string, b: string) =>
+    hasRate(a, settings) && hasRate(b, settings)
   const rateKnown =
-    hasRate(entryCurrency, settings) && hasRate(accountCurrency, settings)
+    entryRate.status === 'ready' || settingsRate(entryCurrency, accountCurrency)
+  const transferRateKnown =
+    transferRate.status === 'ready' || settingsRate(fromCurrency, toCurrency)
+  const receivedTyped = receivedCents !== null && receivedCents > 0
 
   const valid =
     mode === 'transfer'
-      ? amountValid && !!toAccountId && toAccountId !== accountId
-      : amountValid && storedAmount > 0
+      ? amountValid &&
+        !!toAccountId &&
+        toAccountId !== accountId &&
+        (!crossCurrency ||
+          receivedTyped ||
+          (transferRate.status !== 'loading' && transferRateKnown))
+      : amountValid &&
+        storedAmount > 0 &&
+        (!foreign ||
+          hasOverride ||
+          (entryRate.status !== 'loading' && rateKnown))
 
+  /** What the other account receives, converted, unless typed by the user. */
   const convertedHint =
     crossCurrency && amountValid
-      ? convertCents(cents, fromCurrency, toCurrency, settings)
+      ? (atRate(Math.abs(cents), transferRate) ??
+        convertCents(Math.abs(cents), fromCurrency, toCurrency, settings))
       : null
 
   /** Currencies offered for the amount: the account's first, then the rest. */
@@ -583,9 +615,9 @@ function TransactionForm({
     if (mode === 'transfer') {
       const transferId = tx.transferId ?? newId()
       const inAmount = crossCurrency
-        ? receivedCents && receivedCents > 0
+        ? receivedTyped
           ? Math.abs(receivedCents)
-          : convertCents(abs, fromCurrency, toCurrency, settings)
+          : (convertedHint ?? abs)
         : abs
       const trimmed = note.trim()
       const outLeg: Transaction = {
@@ -637,47 +669,57 @@ function TransactionForm({
   const lockTransfer = !isNew && isTransfer
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <h2>
-          {isNew
-            ? 'New transaction'
-            : tx.adjustment
-              ? 'Edit balance adjustment'
-              : mode === 'transfer'
-                ? 'Edit transfer'
-                : 'Edit transaction'}
-        </h2>
+    <Sheet onClose={onClose}>
+      <h2>
+        {isNew
+          ? 'New transaction'
+          : tx.adjustment
+            ? 'Edit balance adjustment'
+            : mode === 'transfer'
+              ? 'Edit transfer'
+              : 'Edit transaction'}
+      </h2>
 
-        <div className="segmented">
+      <div className="segmented">
+        <button
+          className={mode === 'out' ? 'seg active seg-out' : 'seg'}
+          disabled={lockTransfer}
+          onClick={() => setMode('out')}
+        >
+          Money out
+        </button>
+        <button
+          className={mode === 'in' ? 'seg active seg-in' : 'seg'}
+          disabled={lockTransfer}
+          onClick={() => setMode('in')}
+        >
+          Money in
+        </button>
+        {showTransferSeg && (
           <button
-            className={mode === 'out' ? 'seg active seg-out' : 'seg'}
-            disabled={lockTransfer}
-            onClick={() => setMode('out')}
+            className={mode === 'transfer' ? 'seg active' : 'seg'}
+            disabled={!canTransfer}
+            onClick={() => setMode('transfer')}
           >
-            Money out
+            Transfer
           </button>
-          <button
-            className={mode === 'in' ? 'seg active seg-in' : 'seg'}
-            disabled={lockTransfer}
-            onClick={() => setMode('in')}
-          >
-            Money in
-          </button>
-          {showTransferSeg && (
-            <button
-              className={mode === 'transfer' ? 'seg active' : 'seg'}
-              disabled={!canTransfer}
-              onClick={() => setMode('transfer')}
-            >
-              Transfer
-            </button>
-          )}
-        </div>
+        )}
+      </div>
 
-        {mode === 'transfer' ? (
+      {mode === 'transfer' ? (
+        <label>
+          Amount ({fromCurrency})
+          <input
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            autoFocus
+          />
+        </label>
+      ) : (
+        <div className="field-row">
           <label>
-            Amount ({fromCurrency})
+            Amount
             <input
               inputMode="decimal"
               value={amount}
@@ -685,166 +727,230 @@ function TransactionForm({
               autoFocus
             />
           </label>
-        ) : (
-          <div className="field-row">
-            <label>
-              Amount
-              <input
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                autoFocus
-              />
-            </label>
-            <label className="currency-field">
-              Currency
-              <select
-                value={entryCurrency}
-                onChange={(e) => setEntryCurrency(e.target.value)}
-              >
-                {currencyOptions.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
+          <label className="currency-field">
+            Currency
+            <select
+              value={entryCurrency}
+              onChange={(e) => setEntryCurrency(e.target.value)}
+            >
+              {currencyOptions.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+
+      {foreign && (
+        <>
+          <label>
+            Charged to the account ({accountCurrency})
+            <input
+              inputMode="decimal"
+              value={converted}
+              placeholder={
+                autoConverted !== null ? centsToInput(autoConverted) : '0.00'
+              }
+              onChange={(e) => setConverted(e.target.value)}
+            />
+          </label>
+          <RateNote
+            state={entryRate}
+            from={entryCurrency}
+            to={accountCurrency}
+            settingsRate={settingsRate(entryCurrency, accountCurrency)}
+            typed={hasOverride}
+            tail={`If your bank charged a different amount, type it above. Only the ${accountCurrency} amount counts towards balances and budgets.`}
+          />
+        </>
+      )}
+
+      <label>
+        {mode === 'transfer' ? 'From account' : 'Account'}
+        <select value={accountId} onChange={(e) => changeAccount(e.target.value)}>
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name} ({a.currency})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {mode === 'transfer' && (
+        <>
+          <label>
+            To account
+            <select
+              value={toAccountId}
+              onChange={(e) => setToAccountId(e.target.value)}
+            >
+              {accounts
+                .filter((a) => a.id !== accountId)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} ({a.currency})
                   </option>
                 ))}
-              </select>
-            </label>
-          </div>
-        )}
-
-        {foreign && (
-          <>
+            </select>
+          </label>
+          {crossCurrency && (
             <label>
-              Charged to the account ({accountCurrency})
+              Amount received ({toCurrency})
               <input
                 inputMode="decimal"
-                value={converted}
+                value={received}
                 placeholder={
-                  autoConverted !== null ? centsToInput(autoConverted) : '0.00'
+                  convertedHint !== null ? centsToInput(convertedHint) : '0.00'
                 }
-                onChange={(e) => setConverted(e.target.value)}
+                onChange={(e) => setReceived(e.target.value)}
               />
             </label>
-            <p className={rateKnown ? 'muted small' : 'warn-card'} style={{ margin: 0 }}>
-              {rateKnown
-                ? `Converted automatically — override it above if your bank used a different rate. Only the ${accountCurrency} amount counts towards balances and budgets.`
-                : `No exchange rate set for ${entryCurrency} → ${accountCurrency}, so this would be counted 1:1. Type the ${accountCurrency} amount above, or set the rate in Settings.`}
+          )}
+          {crossCurrency && (
+            <RateNote
+              state={transferRate}
+              from={fromCurrency}
+              to={toCurrency}
+              settingsRate={settingsRate(fromCurrency, toCurrency)}
+              typed={receivedTyped}
+              tail="If a different amount arrived, type it above."
+            />
+          )}
+        </>
+      )}
+
+      {mode !== 'transfer' && !tx.adjustment && (
+        <>
+          <label>
+            Category
+            <select
+              value={creating ? NEW_CATEGORY : (categoryId ?? '')}
+              onChange={(e) => onPickCategory(e.target.value)}
+            >
+              <option value="">Uncategorized</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.emoji} {c.name}
+                </option>
+              ))}
+              <option value={NEW_CATEGORY}>＋ New category…</option>
+            </select>
+          </label>
+          {mode === 'in' && categoryId && (
+            <p className="muted small" style={{ margin: 0 }}>
+              Money in with a category counts back into that category’s budget
+              (e.g. a refund).
             </p>
-          </>
-        )}
-
-        <label>
-          {mode === 'transfer' ? 'From account' : 'Account'}
-          <select value={accountId} onChange={(e) => changeAccount(e.target.value)}>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} ({a.currency})
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {mode === 'transfer' && (
-          <>
-            <label>
-              To account
-              <select
-                value={toAccountId}
-                onChange={(e) => setToAccountId(e.target.value)}
-              >
-                {accounts
-                  .filter((a) => a.id !== accountId)
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} ({a.currency})
-                    </option>
-                  ))}
-              </select>
-            </label>
-            {crossCurrency && (
+          )}
+          {creating && (
+            <div className="field-row">
               <label>
-                Amount received ({toCurrency})
+                New category name
                 <input
-                  inputMode="decimal"
-                  value={received}
-                  placeholder={
-                    convertedHint !== null ? centsToInput(convertedHint) : '0.00'
-                  }
-                  onChange={(e) => setReceived(e.target.value)}
+                  value={newName}
+                  autoFocus
+                  placeholder="e.g. Groceries"
+                  onChange={(e) => setNewName(e.target.value)}
                 />
               </label>
-            )}
-          </>
-        )}
-
-        {mode !== 'transfer' && !tx.adjustment && (
-          <>
-            <label>
-              Category
-              <select
-                value={creating ? NEW_CATEGORY : (categoryId ?? '')}
-                onChange={(e) => onPickCategory(e.target.value)}
+              <button
+                className="primary"
+                style={{ alignSelf: 'flex-end' }}
+                disabled={!newName.trim()}
+                onClick={() => void addCategory()}
               >
-                <option value="">Uncategorized</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.emoji} {c.name}
-                  </option>
-                ))}
-                <option value={NEW_CATEGORY}>＋ New category…</option>
-              </select>
-            </label>
-            {mode === 'in' && categoryId && (
-              <p className="muted small" style={{ margin: 0 }}>
-                Money in with a category counts back into that category’s budget
-                (e.g. a refund).
-              </p>
-            )}
-            {creating && (
-              <div className="field-row">
-                <label>
-                  New category name
-                  <input
-                    value={newName}
-                    autoFocus
-                    placeholder="e.g. Groceries"
-                    onChange={(e) => setNewName(e.target.value)}
-                  />
-                </label>
-                <button
-                  className="primary"
-                  style={{ alignSelf: 'flex-end' }}
-                  disabled={!newName.trim()}
-                  onClick={() => void addCategory()}
-                >
-                  Add
-                </button>
-              </div>
-            )}
-          </>
-        )}
-
-        <label>
-          Date
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
-        <label>
-          Note
-          <input value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
-
-        <div className="sheet-actions">
-          {!isNew && (
-            <button className="danger" onClick={() => onDelete(tx.id)}>
-              <TrashIcon size={16} /> Delete
-            </button>
+                Add
+              </button>
+            </div>
           )}
-          <button onClick={onClose}>Cancel</button>
-          <button className="primary" disabled={!valid} onClick={submit}>
-            Save
+        </>
+      )}
+
+      <label>
+        Date
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      </label>
+      <label>
+        Note
+        <input value={note} onChange={(e) => setNote(e.target.value)} />
+      </label>
+
+      <div className="sheet-actions">
+        {!isNew && (
+          <button className="danger" onClick={() => onDelete(tx.id)}>
+            <TrashIcon size={16} /> Delete
           </button>
-        </div>
+        )}
+        <button onClick={onClose}>Cancel</button>
+        <button className="primary" disabled={!valid} onClick={submit}>
+          Save
+        </button>
       </div>
-    </div>
+    </Sheet>
+  )
+}
+
+/** Short date for rate notes, e.g. "9 Dec". */
+function rateDay(iso: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+  })
+}
+
+/**
+ * The line under a converted amount: which rate was used and from when, or
+ * why there is none and what to do instead.
+ */
+function RateNote({
+  state,
+  from,
+  to,
+  settingsRate,
+  typed,
+  tail,
+}: {
+  state: RateState
+  from: string
+  to: string
+  /** Settings holds a rate for this pair to fall back on. */
+  settingsRate: boolean
+  /** The user typed the converted amount, so no rate is needed. */
+  typed: boolean
+  tail: string
+}) {
+  const style = { margin: 0 }
+  if (state.status === 'loading') {
+    return (
+      <p className="muted small" style={style} role="status">
+        Getting the {from} → {to} rate…
+      </p>
+    )
+  }
+  if (state.status === 'ready') {
+    const { rate, date, offline } = state.rate
+    const shown = rate.toLocaleString(undefined, { maximumSignificantDigits: 5 })
+    return (
+      <p className="muted small" style={style} role="status">
+        1 {from} = {shown} {to}, ECB rate for {rateDay(date)}
+        {offline ? ' (saved on this device, you are offline)' : ''}. {tail}
+      </p>
+    )
+  }
+  if (typed) return null
+  const why =
+    state.status === 'failed' && state.reason === 'unsupported'
+      ? `The ECB doesn't publish rates for ${from}`
+      : 'No connection and no saved rate'
+  return settingsRate ? (
+    <p className="muted small" style={style} role="status">
+      {why}, so this uses the {from} rate from Settings. {tail}
+    </p>
+  ) : (
+    <p className="warn-card" style={style} role="status">
+      {why}. Type the {to} amount above to save this.
+    </p>
   )
 }

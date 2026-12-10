@@ -92,6 +92,29 @@ invent a data point. Money the user *can* explain belongs in a normal
 transaction (salary → money in; moving money between own accounts → transfer),
 which is why the adjust sheet has no category picker.
 
+## Entering other currencies
+
+A transaction can be typed in any currency; what is stored is always the
+account-currency amount (`amount`), with the typed one kept in
+`originalAmount`/`originalCurrency` for display. The conversion uses the
+**ECB rate for that transaction's own date**: `fetchDailyRate` in `rates.ts`,
+driven by the `useDailyRate` hook (`components/useDailyRate.ts`), looked up
+as soon as the form has a foreign currency (and for transfers between accounts
+in different currencies). This is the **one place the app goes online
+unprompted**; the request carries only two currency codes and a date.
+
+- Rates are daily reference rates (~30 currencies, published around 16:00 CET
+  on working days). Weekends, holidays and early-today resolve to the previous
+  working day, and the form says which day it used.
+- Lookups are cached in `localStorage` (`budget-analyzer:daily-rates`), not
+  IndexedDB: the cache is disposable and is not in backups. Offline, the
+  nearest saved rate for the pair is used and labelled as such.
+- `settings.rates` is only the fallback when the lookup fails (a currency the
+  ECB doesn't publish, or offline with nothing saved).
+- With no rate at all the form will not save until the account-currency amount
+  is typed — a silent 1:1 conversion would invent data. The typed amount always
+  wins over the rate, since banks add their own margin.
+
 ## Trends, review and tuning
 
 Budgets answer "how am I doing right now"; the Trends tab answers "what does
@@ -165,8 +188,9 @@ optimistic local mutation of the React arrays; go through the store.
   `hasRate` (conversion via `settings.rates`; a missing rate falls back to 1:1
   and the dashboard warns). Any new amount input/display must go through these.
 - `src/rates.ts` — currency picker list, `fetchRates` (Frankfurter/ECB, free,
-  keyless, user-initiated only — the app never fetches on its own), and
-  `rebaseRates` for switching base currency without losing manual rates.
+  keyless; fills `settings.rates` only when the user taps "Get latest rates"),
+  `rebaseRates` for switching base currency without losing manual rates, and
+  `fetchDailyRate` — see "Entering other currencies".
 - `src/db.ts` — IndexedDB access via `idb`. Single source of truth. Note
   `deleteAccount` **cascades** to its transactions *and the partner legs of
   their transfers*, `deleteTransaction` on a transfer leg deletes both legs,

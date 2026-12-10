@@ -1,9 +1,17 @@
-// Exchange-rate helpers. Rates live in AppSettings.rates as
-// "1 unit of currency X = rates[X] units of baseCurrency" and can be edited
-// manually (Settings tab) or refreshed from the Frankfurter API — a free,
-// keyless mirror of the ECB daily reference rates. Fetching is always
-// user-initiated and optional: the app stays fully functional offline with
-// manually entered rates.
+// Exchange-rate helpers, two kinds:
+//
+// - AppSettings.rates ("1 unit of X = rates[X] units of baseCurrency") value
+//   whole accounts in the combined view. Edited in Settings, refreshed from
+//   the ECB only when the user taps "Get latest rates".
+// - fetchDailyRate converts one transaction typed in another currency, at the
+//   ECB rate for that transaction's date. The transaction form calls it on its
+//   own as soon as a foreign currency is picked — the one place the app goes
+//   online unprompted. Results are cached on the device (localStorage, not
+//   IndexedDB: the cache is disposable, the stored transaction amount is the
+//   record), so entry keeps working offline for pairs seen before.
+//
+// Both use Frankfurter, a free, keyless mirror of the ECB reference rates
+// (about 30 currencies, published once per working day around 16:00 CET).
 
 /** Currencies offered in the account form picker (ISO 4217). */
 export const COMMON_CURRENCIES = [
@@ -86,4 +94,112 @@ export function rebaseRates(
     out[cur] = Number((rate / newBaseInOld).toPrecision(6))
   }
   return out
+}
+
+/** One day's conversion: 1 unit of `from` = `rate` units of `to`. */
+export interface DailyRate {
+  rate: number
+  /**
+   * The ECB publication date actually used. Weekends, holidays and today
+   * before ~16:00 CET resolve to the previous working day's rate.
+   */
+  date: string
+  /** Read from the device cache because the rate service could not be reached. */
+  offline: boolean
+}
+
+/** Why a daily rate is unavailable. */
+export class RateLookupError extends Error {
+  readonly reason: 'offline' | 'unsupported'
+  constructor(message: string, reason: 'offline' | 'unsupported') {
+    super(message)
+    this.reason = reason
+  }
+}
+
+const CACHE_KEY = 'budget-analyzer:daily-rates'
+const CACHE_LIMIT = 400
+
+interface CachedRate {
+  rate: number
+  date: string
+  /** When it was stored, for pruning. */
+  at: number
+}
+
+function readCache(): Record<string, CachedRate> {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Record<string, CachedRate>
+  } catch {
+    return {}
+  }
+}
+
+function writeCache(cache: Record<string, CachedRate>): void {
+  const entries = Object.entries(cache)
+  const kept =
+    entries.length > CACHE_LIMIT
+      ? entries.sort((a, b) => b[1].at - a[1].at).slice(0, CACHE_LIMIT)
+      : entries
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(kept)))
+  } catch {
+    // Storage full or unavailable: the cache is an optimisation only.
+  }
+}
+
+/** Today as YYYY-MM-DD in the device's time zone. */
+function todayISO(): string {
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/**
+ * The ECB rate from `from` to `to` on `day` (YYYY-MM-DD). Past rates never
+ * change, so a cached rate published for exactly that day is used without a
+ * request. Offline, it falls back to the newest cached rate for the pair and
+ * says so via `offline`.
+ */
+export async function fetchDailyRate(
+  from: string,
+  to: string,
+  day: string,
+): Promise<DailyRate> {
+  const pairKey = `${from}>${to}`
+  const key = `${day}|${pairKey}`
+  const cache = readCache()
+  const hit = cache[key]
+  if (hit && hit.date === day) return { rate: hit.rate, date: hit.date, offline: false }
+
+  // A future date (a planned payment) has no rate yet: use the latest.
+  const target = day > todayISO() ? 'latest' : day
+  let res: Response
+  try {
+    res = await fetch(
+      `https://api.frankfurter.dev/v1/${target}?base=${encodeURIComponent(from)}&symbols=${encodeURIComponent(to)}`,
+    )
+  } catch {
+    // Offline: the saved rate for this pair published nearest that day.
+    const distance = (d: string) => Math.abs(Date.parse(d) - Date.parse(day))
+    const fallback =
+      hit ??
+      Object.entries(cache)
+        .filter(([k]) => k.endsWith(`|${pairKey}`))
+        .map(([, v]) => v)
+        .sort((a, b) => distance(a.date) - distance(b.date))[0]
+    if (fallback) return { rate: fallback.rate, date: fallback.date, offline: true }
+    throw new RateLookupError('No connection and no saved rate.', 'offline')
+  }
+  const data = res.ok ? ((await res.json()) as FrankfurterResponse) : null
+  const rate = data?.rates[to]
+  if (!data || !(rate && rate > 0)) {
+    throw new RateLookupError(
+      `The ECB does not publish a ${from} to ${to} rate.`,
+      'unsupported',
+    )
+  }
+  cache[key] = { rate, date: data.date, at: Date.now() }
+  writeCache(cache)
+  return { rate, date: data.date, offline: false }
 }
