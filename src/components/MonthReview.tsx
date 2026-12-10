@@ -5,6 +5,7 @@ import { periodAt, withCategoryBudget, type Period } from '../selectors'
 import { formatCents } from '../money'
 import { tileClass } from './ui'
 import { CheckIcon, MinusIcon, PlusIcon } from './icons'
+import { Sheet } from './Sheet'
 import type { Category } from '../types'
 
 // The month-in-review: how the last completed budget cycle actually went, and
@@ -101,165 +102,163 @@ export function MonthReviewSheet({
   }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet tall" onClick={(e) => e.stopPropagation()}>
-        <header className="review-head">
-          <h2>{cycle.shortLabel} in review</h2>
-          <span className="muted small">
-            {cycle.label}
-            {activeAccount ? ` · ${activeAccount.name}` : ' · All accounts'}
-          </span>
-        </header>
+    <Sheet onClose={onClose} tall>
+      <header className="review-head">
+        <h2>{cycle.shortLabel} in review</h2>
+        <span className="muted small">
+          {cycle.label}
+          {activeAccount ? ` · ${activeAccount.name}` : ' · All accounts'}
+        </span>
+      </header>
 
-        {review.empty ? (
-          <div className="empty">
-            Nothing was recorded between {cycle.label}. Once a full cycle has
-            some activity there will be something to review here.
-          </div>
-        ) : review.totalBudget === 0 ? (
-          <div className="empty">
-            No category had a limit during this cycle, so there is nothing to
-            measure it against. Set a few limits under Budgets and the next
-            review will have something to say.
-          </div>
-        ) : (
-          <>
-            <Verdict review={review} currency={currency} />
+      {review.empty ? (
+        <div className="empty">
+          Nothing was recorded between {cycle.label}. Once a full cycle has
+          some activity there will be something to review here.
+        </div>
+      ) : review.totalBudget === 0 ? (
+        <div className="empty">
+          No category had a limit during this cycle, so there is nothing to
+          measure it against. Set a few limits under Budgets and the next
+          review will have something to say.
+        </div>
+      ) : (
+        <>
+          <Verdict review={review} currency={currency} />
 
-            <ul className="review-list">
-              {review.rows.map((row) => (
-                <li key={row.category.id} className="review-row">
-                  <span className={tileClass(row.category.color)}>
-                    <span className="emoji">{row.category.emoji}</span>
-                  </span>
-                  <div className="row-body">
-                    <span className="row-title">{row.category.name}</span>
-                    <span className="row-meta">
-                      {formatCents(row.spent, currency)} of{' '}
-                      {formatCents(row.budget, currency)}
-                    </span>
-                  </div>
-                  <span
-                    className={
-                      row.over ? 'row-value amount-out' : 'row-value amount-in'
-                    }
-                  >
-                    {row.over
-                      ? `${formatCents(-row.remaining, currency)} over`
-                      : `${formatCents(row.remaining, currency)} left`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            {(review.uncappedSpent > 0 || review.uncategorizedSpent > 0) && (
-              <p className="muted small" style={{ margin: 0, lineHeight: 1.5 }}>
-                Outside the budget this cycle:{' '}
-                {formatCents(
-                  review.uncappedSpent + review.uncategorizedSpent,
-                  currency,
-                )}{' '}
-                — {formatCents(review.uncappedSpent, currency)} in categories
-                with no limit,{' '}
-                {formatCents(review.uncategorizedSpent, currency)} not
-                categorised. None of it counts toward the figures above.
-              </p>
-            )}
-
-            {review.surplus > 0 && !sharing && (
-              <button className="primary" onClick={() => setSharing(true)}>
-                Put the {formatCents(review.surplus, currency)} to work
-              </button>
-            )}
-
-            {review.surplus > 0 && sharing && (
-              <section className="share-block">
-                <div className="share-head">
-                  <h3>Raise a limit</h3>
-                  <span
-                    className={
-                      unassigned < 0 ? 'share-chip over' : 'share-chip'
-                    }
-                  >
-                    {unassigned >= 0
-                      ? `${formatCents(unassigned, currency)} unassigned`
-                      : `${formatCents(-unassigned, currency)} past the surplus`}
+          <ul className="review-list">
+            {review.rows.map((row) => (
+              <li key={row.category.id} className="review-row">
+                <span className={tileClass(row.category.color)}>
+                  <span className="emoji">{row.category.emoji}</span>
+                </span>
+                <div className="row-body">
+                  <span className="row-title">{row.category.name}</span>
+                  <span className="row-meta">
+                    {formatCents(row.spent, currency)} of{' '}
+                    {formatCents(row.budget, currency)}
                   </span>
                 </div>
-                <p className="muted small" style={{ margin: 0, lineHeight: 1.5 }}>
-                  This changes the monthly limit from now on, not just for the
-                  next cycle — the app keeps one limit per category, not a
-                  per-month allowance. Raise the ones that felt too tight.
-                </p>
-                <ul className="share-list">
-                  {review.rows.map((row) => {
-                    const extra = added[row.category.id] ?? 0
-                    return (
-                      <li key={row.category.id} className="share-row">
-                        <span className="share-name">
-                          <span className="emoji">{row.category.emoji}</span>
-                          {row.category.name}
-                        </span>
-                        <div className="stepper">
-                          <button
-                            type="button"
-                            onClick={() => bump(row.category.id, -step)}
-                            disabled={extra === 0}
-                            aria-label={`Less budget for ${row.category.name}`}
-                          >
-                            <MinusIcon size={15} />
-                          </button>
-                          <span className="stepper-value">
-                            {extra > 0 ? `+${formatCents(extra, currency)}` : '—'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => bump(row.category.id, step)}
-                            aria-label={`More budget for ${row.category.name}`}
-                          >
-                            <PlusIcon size={15} />
-                          </button>
-                        </div>
-                        <span className="share-new">
-                          {extra > 0
-                            ? formatCents(row.budget + extra, currency)
-                            : formatCents(row.budget, currency)}
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-                {onTune && (
-                  <button className="link-btn share-link" onClick={onTune}>
-                    Or set limits from your actual averages →
-                  </button>
-                )}
-              </section>
-            )}
+                <span
+                  className={
+                    row.over ? 'row-value amount-out' : 'row-value amount-in'
+                  }
+                >
+                  {row.over
+                    ? `${formatCents(-row.remaining, currency)} over`
+                    : `${formatCents(row.remaining, currency)} left`}
+                </span>
+              </li>
+            ))}
+          </ul>
 
-            {review.surplus <= 0 && onTune && (
-              <button className="primary" onClick={onTune}>
-                Tune these limits from history
-              </button>
-            )}
-          </>
-        )}
+          {(review.uncappedSpent > 0 || review.uncategorizedSpent > 0) && (
+            <p className="muted small" style={{ margin: 0, lineHeight: 1.5 }}>
+              Outside the budget this cycle:{' '}
+              {formatCents(
+                review.uncappedSpent + review.uncategorizedSpent,
+                currency,
+              )}{' '}
+              — {formatCents(review.uncappedSpent, currency)} in categories
+              with no limit,{' '}
+              {formatCents(review.uncategorizedSpent, currency)} not
+              categorised. None of it counts toward the figures above.
+            </p>
+          )}
 
-        <div className="sheet-actions">
-          <button onClick={onClose}>Close</button>
-          {changed.length > 0 ? (
-            <button className="primary" disabled={saving} onClick={apply}>
-              <CheckIcon size={16} /> Raise {changed.length}{' '}
-              {changed.length === 1 ? 'limit' : 'limits'}
-            </button>
-          ) : (
-            <button className="primary" onClick={markReviewed}>
-              <CheckIcon size={16} /> Done
+          {review.surplus > 0 && !sharing && (
+            <button onClick={() => setSharing(true)}>
+              Put the {formatCents(review.surplus, currency)} to work
             </button>
           )}
-        </div>
+
+          {review.surplus > 0 && sharing && (
+            <section className="share-block">
+              <div className="share-head">
+                <h3>Raise a limit</h3>
+                <span
+                  className={
+                    unassigned < 0 ? 'share-chip over' : 'share-chip'
+                  }
+                >
+                  {unassigned >= 0
+                    ? `${formatCents(unassigned, currency)} unassigned`
+                    : `${formatCents(-unassigned, currency)} past the surplus`}
+                </span>
+              </div>
+              <p className="muted small" style={{ margin: 0, lineHeight: 1.5 }}>
+                This changes the monthly limit from now on, not just for the
+                next cycle — the app keeps one limit per category, not a
+                per-month allowance. Raise the ones that felt too tight.
+              </p>
+              <ul className="share-list">
+                {review.rows.map((row) => {
+                  const extra = added[row.category.id] ?? 0
+                  return (
+                    <li key={row.category.id} className="share-row">
+                      <span className="share-name">
+                        <span className="emoji">{row.category.emoji}</span>
+                        {row.category.name}
+                      </span>
+                      <div className="stepper">
+                        <button
+                          type="button"
+                          onClick={() => bump(row.category.id, -step)}
+                          disabled={extra === 0}
+                          aria-label={`Less budget for ${row.category.name}`}
+                        >
+                          <MinusIcon size={15} />
+                        </button>
+                        <span className="stepper-value">
+                          {extra > 0 ? `+${formatCents(extra, currency)}` : '—'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => bump(row.category.id, step)}
+                          aria-label={`More budget for ${row.category.name}`}
+                        >
+                          <PlusIcon size={15} />
+                        </button>
+                      </div>
+                      <span className="share-new">
+                        {extra > 0
+                          ? formatCents(row.budget + extra, currency)
+                          : formatCents(row.budget, currency)}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+              {onTune && (
+                <button className="link-btn share-link" onClick={onTune}>
+                  Or set limits from your actual averages →
+                </button>
+              )}
+            </section>
+          )}
+
+          {review.surplus <= 0 && onTune && (
+            <button className="primary" onClick={onTune}>
+              Tune these limits from history
+            </button>
+          )}
+        </>
+      )}
+
+      <div className="sheet-actions">
+        <button onClick={onClose}>Close</button>
+        {changed.length > 0 ? (
+          <button className="primary" disabled={saving} onClick={apply}>
+            <CheckIcon size={16} /> Raise {changed.length}{' '}
+            {changed.length === 1 ? 'limit' : 'limits'}
+          </button>
+        ) : (
+          <button className="primary" onClick={markReviewed}>
+            <CheckIcon size={16} /> Done
+          </button>
+        )}
       </div>
-    </div>
+    </Sheet>
   )
 }
 

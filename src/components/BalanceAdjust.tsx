@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { newId, useStore } from '../store'
 import { accountBalance, balanceCorrection } from '../selectors'
 import { centsToInput, formatCents, parseAmountToCents } from '../money'
+import { Sheet } from './Sheet'
 import type { Account, Transaction } from '../types'
 
 /**
@@ -48,74 +49,72 @@ export function BalanceAdjustSheet({
   }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <h2>Adjust balance</h2>
-        <p className="muted small scope-note">
-          Set {account.name} to the balance your bank actually shows. The
-          difference is logged as a correction — it moves the balance but is
-          left out of cash flow and budgets.
-        </p>
+    <Sheet onClose={onClose}>
+      <h2>Adjust balance</h2>
+      <p className="muted small scope-note">
+        Set {account.name} to the balance your bank actually shows. The
+        difference is logged as a correction — it moves the balance but is
+        left out of cash flow and budgets.
+      </p>
 
-        <div className="adjust-current">
-          <span>In the app</span>
-          <strong>{formatCents(current, account.currency)}</strong>
-        </div>
-
-        <label>
-          Actual balance ({account.currency})
-          <input
-            inputMode="decimal"
-            value={actual}
-            onChange={(e) => setActual(e.target.value)}
-            autoFocus
-          />
-        </label>
-
-        <div
-          className={
-            correction ? `adjust-preview ${correction.direction}` : 'adjust-preview'
-          }
-        >
-          {target === null
-            ? 'Enter the balance your bank shows.'
-            : correction === null
-              ? 'Already matches — nothing to correct.'
-              : `${correction.direction === 'in' ? 'Adds' : 'Removes'} ${formatCents(
-                  correction.amount,
-                  account.currency,
-                )} ${correction.direction === 'in' ? 'to' : 'from'} ${account.name}.`}
-        </div>
-
-        <label>
-          Date
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </label>
-
-        <label>
-          Note (optional)
-          <input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. missed cash spending"
-          />
-        </label>
-
-        <div className="sheet-actions">
-          <button onClick={onClose}>Cancel</button>
-          <button
-            className="primary"
-            disabled={!correction || saving}
-            onClick={submit}
-          >
-            Save correction
-          </button>
-        </div>
+      <div className="adjust-current">
+        <span>In the app</span>
+        <strong>{formatCents(current, account.currency)}</strong>
       </div>
-    </div>
+
+      <label>
+        Actual balance ({account.currency})
+        <input
+          inputMode="decimal"
+          value={actual}
+          onChange={(e) => setActual(e.target.value)}
+          autoFocus
+        />
+      </label>
+
+      <div
+        className={
+          correction ? `adjust-preview ${correction.direction}` : 'adjust-preview'
+        }
+      >
+        {target === null
+          ? 'Enter the balance your bank shows.'
+          : correction === null
+            ? 'Already matches — nothing to correct.'
+            : `${correction.direction === 'in' ? 'Adds' : 'Removes'} ${formatCents(
+                correction.amount,
+                account.currency,
+              )} ${correction.direction === 'in' ? 'to' : 'from'} ${account.name}.`}
+      </div>
+
+      <label>
+        Date
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </label>
+
+      <label>
+        Note (optional)
+        <input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="e.g. missed cash spending"
+        />
+      </label>
+
+      <div className="sheet-actions">
+        <button onClick={onClose}>Cancel</button>
+        <button
+          className="primary"
+          disabled={!correction || saving}
+          onClick={submit}
+        >
+          Save correction
+        </button>
+      </div>
+    </Sheet>
   )
 }

@@ -156,7 +156,6 @@ export function Settings() {
               </label>
             ))}
             <button
-              className="primary"
               disabled={fetching}
               onClick={() => void refreshRates()}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}

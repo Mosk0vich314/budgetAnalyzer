@@ -120,7 +120,6 @@ export function Dashboard() {
     <section>
       <div className="hero">
         <span className="hero-label">
-          <span className="hero-dot" />
           {activeAccount ? 'Account balance' : 'Total balance'}
         </span>
         <p className="hero-balance">{formatCents(balance, currency)}</p>
@@ -199,7 +198,6 @@ export function Dashboard() {
         <div className="budget-mini">
           <div className="budget-mini-head">
             <span className="hero-label">
-              <span className="hero-dot" />
               Left this month
             </span>
             <span className="budget-mini-amount">

@@ -240,6 +240,14 @@ optimistic local mutation of the React arrays; go through the store.
   Mobile-first; CSS uses `env(safe-area-inset-*)` for installed-PWA display.
   Shared category presentation (tile colors, emoji choices) lives in
   `src/components/ui.ts`; SVG icons in `src/components/icons.tsx`.
+  Every bottom sheet renders through `components/Sheet.tsx` (dialog role,
+  Escape, focus trap, focus returned to the opener) — don't hand-roll a
+  `sheet-backdrop`. Rows that open something are `<button>`s, never a
+  clickable `<li>`.
+- Colors: use the named tokens in `:root` of `index.css`, not raw hex.
+  **Orange (`--accent`) means "the one action to take on this screen"** —
+  never decoration, selection or a data fill; selection is `--selected`
+  (denim). One orange button per screen.
 
 ### Conventions
 

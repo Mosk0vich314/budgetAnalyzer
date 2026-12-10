@@ -9,12 +9,32 @@
   --bg: #fbf0df; /* warm canvas, a touch lighter than the cream surfaces */
   --surface: #ffffff;
   --ink: #173b61; /* primary text = denim */
-  --muted: #7697a0; /* grey-blue */
-  --accent: #fd8916; /* orange CTA */
+  /* Secondary text. A darker step of the grey-blue: the tile colour itself
+     reads at only 3.1:1 on white, this one at 4.8:1 on the canvas. */
+  --muted: #4f6f78;
+  /* Orange means "the thing to do here": the one primary action on a screen
+     (Save, Add, Review). It is never decoration, selection or a data fill —
+     selection is denim, so orange keeps pointing at the next step. */
+  --accent: #fd8916;
+  --on-accent: #2a1400; /* text and icons on orange */
+  --selected: var(--denim); /* picked rows, active choices, checkmarks */
+  --focus: var(--denim); /* keyboard focus ring (cream on dark surfaces) */
   --in: #17616e; /* money in / income */
   --out: #c8503e; /* money out — a warm brick that sits beside the orange */
   --danger: #c8503e;
   --hairline: #ecddc6;
+
+  /* Quiet surfaces */
+  --field: #fbf3e7; /* inputs, chips, quiet fills inside cards */
+  --field-picked: #fff6ea; /* a field that is selected */
+  --quiet: #f2e6d3; /* secondary buttons (Cancel, Import) */
+  --in-soft: #e3f0f0;
+  --out-soft: #fbe2dc;
+
+  /* On the dark denim cards */
+  --denim-hi: #1d4a78; /* top of the denim gradient */
+  --on-dark: var(--cream);
+  --on-dark-muted: rgba(255, 235, 208, 0.75);
 
   /* Chart ink. `--chart-bar` is a punchier step of the turquoise: the UI
      turquoise reads almost gray as a fill. The bar / over-budget pair was
@@ -166,12 +186,6 @@ h2 {
   font-size: 0.86rem;
   font-weight: 500;
 }
-.hero-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--orange);
-}
 .hero-balance {
   font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 2.9rem;
@@ -202,7 +216,7 @@ h2 {
   box-shadow: var(--shadow-soft);
 }
 .stat-card.dark {
-  background: linear-gradient(155deg, #1d4a78 0%, var(--denim) 70%);
+  background: linear-gradient(155deg, var(--denim-hi) 0%, var(--denim) 70%);
   color: var(--cream);
   box-shadow: var(--shadow);
 }
@@ -221,11 +235,11 @@ h2 {
   color: var(--denim);
 }
 .stat-card.dark .stat-badge {
-  background: var(--orange);
-  color: #2a1400;
+  background: var(--cream);
+  color: var(--denim);
 }
 .stat-badge.out {
-  background: #fbe2dc;
+  background: var(--out-soft);
   color: var(--out);
 }
 .stat-label {
@@ -233,7 +247,7 @@ h2 {
   color: var(--muted);
 }
 .stat-card.dark .stat-label {
-  color: rgba(255, 235, 208, 0.7);
+  color: var(--on-dark-muted);
 }
 .stat-value {
   font-family: 'Bricolage Grotesque', sans-serif;
@@ -258,12 +272,40 @@ h2 {
   display: flex;
   align-items: center;
   gap: 13px;
-  cursor: pointer;
   box-shadow: var(--shadow-soft);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-.row:active {
+/* Rows that open something are real buttons (keyboard and screen readers
+   reach them); undo what the generic button rule adds. Rows that only show
+   data stay plain list items and get no pointer or press effect. */
+button.row,
+.row-main {
+  width: 100%;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+button.row:active {
   transform: scale(0.985);
+}
+/* An account row holds two controls (open, and View), so the row is a plain
+   item and the open-area inside it is the button. */
+.row.row-split {
+  padding: 0;
+  gap: 0;
+}
+.row-main {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border-radius: var(--radius);
+  padding: 13px 4px 13px 15px;
+}
+.row-split .row-action {
+  margin: 0 15px 0 6px;
 }
 .tile {
   width: 44px;
@@ -283,7 +325,7 @@ h2 {
 }
 .tile.orange {
   background: var(--orange);
-  color: #2a1400;
+  color: var(--on-accent);
 }
 .tile.cream {
   background: var(--cream);
@@ -294,11 +336,11 @@ h2 {
   line-height: 1;
 }
 .tile.in {
-  background: #e3f0f0;
+  background: var(--in-soft);
   color: var(--in);
 }
 .tile.out {
-  background: #fbe2dc;
+  background: var(--out-soft);
   color: var(--out);
 }
 .row-body {
@@ -385,9 +427,24 @@ button {
   border: none;
   border-radius: 12px;
   padding: 11px 16px;
-  background: #eef1f5;
+  background: var(--quiet);
   color: var(--ink);
   cursor: pointer;
+}
+/* Keyboard focus. Inputs draw their own ring (border + 1px shadow) below. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.tabbar :focus-visible,
+.stat-card.dark :focus-visible,
+.budget-hero :focus-visible,
+.verdict :focus-visible {
+  outline-color: var(--on-dark);
+}
+/* The sheet itself takes focus only so Escape and Tab reach it. */
+.sheet:focus {
+  outline: none;
 }
 button:disabled {
   opacity: 0.4;
@@ -395,7 +452,7 @@ button:disabled {
 }
 .primary {
   background: var(--accent);
-  color: #2a1400;
+  color: var(--on-accent);
   font-weight: 700;
   box-shadow: 0 10px 20px -12px rgba(253, 137, 22, 0.9);
 }
@@ -409,7 +466,7 @@ button:disabled {
   align-items: center;
   gap: 6px;
   background: var(--accent);
-  color: #2a1400;
+  color: var(--on-accent);
   font-weight: 700;
   border-radius: 999px;
   padding: 9px 16px 9px 12px;
@@ -437,7 +494,7 @@ button:disabled {
   margin: 16px 2px;
 }
 .notice {
-  background: #e3f0f0;
+  background: var(--in-soft);
   color: var(--turq);
   border-radius: var(--radius-sm);
   padding: 12px 14px;
@@ -492,7 +549,7 @@ label {
 input,
 select {
   font: inherit;
-  background: #fbf3e7;
+  background: var(--field);
   border: 1.5px solid var(--hairline);
   color: var(--ink);
   border-radius: 12px;
@@ -502,7 +559,8 @@ select {
 input:focus,
 select:focus {
   outline: none;
-  border-color: var(--orange);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
 }
 .field-row {
   display: flex;
@@ -530,7 +588,7 @@ select:focus {
 
 .segmented {
   display: flex;
-  background: #fbf3e7;
+  background: var(--field);
   border-radius: 12px;
   padding: 4px;
   gap: 4px;
@@ -558,6 +616,7 @@ select:focus {
 
 /* Progress bars ------------------------------------------------------------*/
 .bar {
+  display: block;
   height: 9px;
   border-radius: 999px;
   background: #f0e6d4;
@@ -574,7 +633,7 @@ select:focus {
   transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .bar-light .bar-fill {
-  background: var(--orange);
+  background: var(--cream);
 }
 .bar-fill.over {
   background: var(--out);
@@ -582,7 +641,7 @@ select:focus {
 
 /* Budgets: hero + mini + rows ---------------------------------------------*/
 .budget-hero {
-  background: linear-gradient(155deg, #1d4a78 0%, var(--denim) 75%);
+  background: linear-gradient(155deg, var(--denim-hi) 0%, var(--denim) 75%);
   color: var(--cream);
   border-radius: 28px;
   padding: 20px 22px 22px;
@@ -615,7 +674,7 @@ select:focus {
   display: flex;
   justify-content: space-between;
   font-size: 0.82rem;
-  color: rgba(255, 235, 208, 0.7);
+  color: var(--on-dark-muted);
 }
 
 .budget-mini {
@@ -698,7 +757,7 @@ select:focus {
   gap: 6px;
 }
 .day-pick {
-  background: #fbf3e7;
+  background: var(--field);
   border: 1.5px solid var(--hairline);
   border-radius: 10px;
   padding: 10px 0;
@@ -706,9 +765,9 @@ select:focus {
   font-size: 0.9rem;
 }
 .day-pick.active {
-  background: var(--orange);
-  border-color: var(--orange);
-  color: #2a1400;
+  background: var(--selected);
+  border-color: var(--selected);
+  color: var(--on-dark);
 }
 
 /* Emoji + color pickers (category form) -----------------------------------*/
@@ -718,7 +777,7 @@ select:focus {
   gap: 6px;
 }
 .emoji-pick {
-  background: #fbf3e7;
+  background: var(--field);
   border: 1.5px solid var(--hairline);
   border-radius: 10px;
   padding: 7px 0;
@@ -726,8 +785,8 @@ select:focus {
   line-height: 1;
 }
 .emoji-pick.active {
-  border-color: var(--orange);
-  background: #fff3e2;
+  border-color: var(--selected);
+  background: var(--field-picked);
 }
 .color-row {
   display: flex;
@@ -744,7 +803,7 @@ select:focus {
 .swatch.active {
   opacity: 1;
   transform: scale(1.08);
-  box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px var(--orange);
+  box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px var(--selected);
 }
 
 /* Activity search + filters -------------------------------------------------*/
@@ -768,6 +827,11 @@ select:focus {
 }
 .search-box input:focus {
   outline: none;
+  box-shadow: none;
+}
+.search-box:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
 }
 .filter-row {
   display: flex;
@@ -862,12 +926,12 @@ select:focus {
   align-items: center;
   gap: 2px;
   padding: 8px 0;
-  color: rgba(255, 235, 208, 0.55);
-  transition: color 0.15s ease;
+  color: var(--on-dark-muted);
 }
+/* Where you are, not something to do: cream, not the action orange. */
 .tab.active {
-  background: var(--orange);
-  color: #2a1400;
+  background: var(--cream);
+  color: var(--denim);
 }
 .tab-label {
   font-size: 0.66rem;
@@ -954,15 +1018,15 @@ select:focus {
   overflow-y: auto;
 }
 .row.scope-active {
-  outline: 2px solid var(--orange);
+  outline: 2px solid var(--selected);
   outline-offset: -2px;
 }
 .scope-check {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--orange);
-  color: #2a1400;
+  background: var(--selected);
+  color: var(--on-dark);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -975,7 +1039,7 @@ select:focus {
 .row-action {
   margin-left: 10px;
   flex-shrink: 0;
-  background: #fbf3e7;
+  background: var(--field);
   border: 1.5px solid var(--hairline);
   border-radius: 999px;
   padding: 6px 12px;
@@ -984,9 +1048,9 @@ select:focus {
   color: var(--ink);
 }
 .row.scope-active .row-action {
-  background: var(--orange);
-  border-color: var(--orange);
-  color: #2a1400;
+  background: var(--selected);
+  border-color: var(--selected);
+  color: var(--on-dark);
 }
 
 /* Balance adjustment -------------------------------------------------------*/
@@ -995,7 +1059,7 @@ select:focus {
   align-items: center;
   gap: 6px;
   margin-top: 14px;
-  background: #fbf3e7;
+  background: var(--field);
   border: 1.5px solid var(--hairline);
   border-radius: 999px;
   padding: 8px 14px;
@@ -1010,7 +1074,7 @@ select:focus {
   padding: 12px 14px;
   border: 1.5px solid var(--hairline);
   border-radius: var(--radius-sm);
-  background: #fbf3e7;
+  background: var(--field);
   font-size: 0.9rem;
   color: var(--muted);
 }
@@ -1025,7 +1089,7 @@ select:focus {
 .adjust-preview {
   padding: 12px 14px;
   border-radius: var(--radius-sm);
-  background: #fbf3e7;
+  background: var(--field);
   color: var(--muted);
   font-size: 0.86rem;
   font-weight: 600;
@@ -1051,7 +1115,7 @@ select:focus {
 .range-switch {
   display: flex;
   gap: 4px;
-  background: #fbf3e7;
+  background: var(--field);
   border: 1.5px solid var(--hairline);
   border-radius: 999px;
   padding: 3px;
@@ -1086,12 +1150,12 @@ select:focus {
   transform: scale(0.985);
 }
 .review-bar.fresh {
-  background: linear-gradient(150deg, #1d4a78 0%, var(--denim) 78%);
+  background: linear-gradient(150deg, var(--denim-hi) 0%, var(--denim) 78%);
   color: var(--cream);
   box-shadow: var(--shadow);
 }
 .review-bar.fresh .row-meta {
-  color: rgba(255, 235, 208, 0.72);
+  color: var(--on-dark-muted);
 }
 .review-bar-icon {
   width: 40px;
@@ -1100,12 +1164,12 @@ select:focus {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  background: #fbf3e7;
+  background: var(--field);
   color: var(--turq);
 }
 .review-bar.fresh .review-bar-icon {
   background: var(--orange);
-  color: #2a1400;
+  color: var(--on-accent);
 }
 .review-bar-cta {
   margin-left: auto;
@@ -1121,7 +1185,7 @@ select:focus {
 .tune-cta {
   width: 100%;
   margin-top: 12px;
-  background: #fbf3e7;
+  background: var(--field);
   border: 1.5px solid var(--hairline);
   border-radius: var(--radius-sm);
   font-weight: 700;
@@ -1329,14 +1393,14 @@ select:focus {
   flex-direction: column;
   gap: 8px;
   color: var(--cream);
-  background: linear-gradient(155deg, #1d4a78 0%, var(--denim) 75%);
+  background: linear-gradient(155deg, var(--denim-hi) 0%, var(--denim) 75%);
 }
 .verdict.over {
   background: linear-gradient(155deg, #d4614e 0%, #a8412f 78%);
 }
 .verdict-label {
   font-size: 0.82rem;
-  color: rgba(255, 235, 208, 0.75);
+  color: var(--on-dark-muted);
   font-weight: 500;
 }
 .verdict-amount {
@@ -1350,7 +1414,7 @@ select:focus {
   display: flex;
   justify-content: space-between;
   font-size: 0.82rem;
-  color: rgba(255, 235, 208, 0.75);
+  color: var(--on-dark-muted);
 }
 .review-list {
   list-style: none;
@@ -1389,7 +1453,7 @@ select:focus {
   padding: 15px;
   border: 1.5px solid var(--hairline);
   border-radius: var(--radius-sm);
-  background: #fbf3e7;
+  background: var(--field);
 }
 .share-head {
   display: flex;
@@ -1460,7 +1524,7 @@ select:focus {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #eef1f5;
+  background: var(--quiet);
   color: var(--ink);
 }
 .stepper-value {
@@ -1491,11 +1555,15 @@ select:focus {
   padding: 10px 12px;
   border: 1.5px solid var(--hairline);
   border-radius: var(--radius-sm);
+  background: var(--surface);
+  width: 100%;
+  text-align: left;
+  color: var(--ink);
   cursor: pointer;
 }
 .tune-row.picked {
-  border-color: var(--orange);
-  background: #fff6ea;
+  border-color: var(--selected);
+  background: var(--field-picked);
 }
 .tune-row .tile {
   width: 36px;
@@ -1527,9 +1595,9 @@ select:focus {
   flex-shrink: 0;
   border: 1.5px solid var(--hairline);
   background: var(--surface);
-  color: #2a1400;
+  color: var(--on-dark);
 }
 .tune-row.picked .tune-check {
-  background: var(--orange);
-  border-color: var(--orange);
+  background: var(--selected);
+  border-color: var(--selected);
 }

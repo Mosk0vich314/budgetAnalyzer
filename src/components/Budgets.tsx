@@ -11,6 +11,7 @@ import {
 import { centsToInput, formatCents, parseAmountToCents } from '../money'
 import { PlusIcon, TrashIcon } from './icons'
 import { EMOJI_CHOICES, TILE_COLORS, tileClass } from './ui'
+import { Sheet } from './Sheet'
 import type { Account, AppSettings, Category } from '../types'
 
 function pct(spent: number, budget: number): number {
@@ -138,46 +139,44 @@ export function Budgets() {
           </div>
           <ul className="row-list">
             {rows.map(({ category, budget, spent, remaining, over }) => (
-              <li
-                key={category.id}
-                className="row budget-row"
-                onClick={() => setEditing(category)}
-              >
-                <div className="budget-row-head">
-                  <span className={tileClass(category.color)}>
-                    <span className="emoji">{category.emoji}</span>
-                  </span>
-                  <div className="row-body">
-                    <span className="row-title">{category.name}</span>
-                    <span className="row-meta">
-                      {formatCents(spent, currency)}
-                      {budget > 0 ? ` of ${formatCents(budget, currency)}` : ' spent'}
+              <li key={category.id}>
+                <button type="button" className="row budget-row" onClick={() => setEditing(category)}>
+                  <span className="budget-row-head">
+                    <span className={tileClass(category.color)}>
+                      <span className="emoji">{category.emoji}</span>
                     </span>
-                  </div>
-                  <span
-                    className={
-                      budget <= 0
-                        ? 'row-value muted'
-                        : over
-                          ? 'row-value amount-out'
-                          : 'row-value amount-in'
-                    }
-                  >
-                    {budget <= 0
-                      ? 'No limit'
-                      : over
-                        ? `${formatCents(-remaining, currency)} over`
-                        : `${formatCents(remaining, currency)} left`}
-                  </span>
-                </div>
-                {budget > 0 && (
-                  <div className="bar">
+                    <span className="row-body">
+                      <span className="row-title">{category.name}</span>
+                      <span className="row-meta">
+                        {formatCents(spent, currency)}
+                        {budget > 0 ? ` of ${formatCents(budget, currency)}` : ' spent'}
+                      </span>
+                    </span>
                     <span
-                      className={over ? 'bar-fill over' : 'bar-fill'}
-                      style={{ width: `${pct(spent, budget)}%` }}
-                    />
-                  </div>
-                )}
+                      className={
+                        budget <= 0
+                          ? 'row-value muted'
+                          : over
+                            ? 'row-value amount-out'
+                            : 'row-value amount-in'
+                      }
+                    >
+                      {budget <= 0
+                        ? 'No limit'
+                        : over
+                          ? `${formatCents(-remaining, currency)} over`
+                          : `${formatCents(remaining, currency)} left`}
+                    </span>
+                  </span>
+                  {budget > 0 && (
+                    <span className="bar">
+                      <span
+                        className={over ? 'bar-fill over' : 'bar-fill'}
+                        style={{ width: `${pct(spent, budget)}%` }}
+                      />
+                    </span>
+                  )}
+                </button>
               </li>
             ))}
           </ul>
@@ -228,34 +227,32 @@ function CyclePicker({
   const days = Array.from({ length: 28 }, (_, i) => i + 1)
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <h2>Budget cycle start</h2>
-        <p className="muted small" style={{ margin: 0 }}>
-          Pick the day each budget month begins — e.g. your payday. Budgets and
-          “left this month” are calculated from this day to the day before it next
-          month.
-        </p>
-        <div className="day-grid">
-          {days.map((d) => (
-            <button
-              key={d}
-              type="button"
-              className={d === day ? 'day-pick active' : 'day-pick'}
-              onClick={() => setDay(d)}
-            >
-              {d}
-            </button>
-          ))}
-        </div>
-        <div className="sheet-actions">
-          <button onClick={onClose}>Cancel</button>
-          <button className="primary" onClick={() => onSave({ ...settings, monthStartDay: day })}>
-            Save
+    <Sheet onClose={onClose}>
+      <h2>Budget cycle start</h2>
+      <p className="muted small" style={{ margin: 0 }}>
+        Pick the day each budget month begins — e.g. your payday. Budgets and
+        “left this month” are calculated from this day to the day before it next
+        month.
+      </p>
+      <div className="day-grid">
+        {days.map((d) => (
+          <button
+            key={d}
+            type="button"
+            className={d === day ? 'day-pick active' : 'day-pick'}
+            onClick={() => setDay(d)}
+          >
+            {d}
           </button>
-        </div>
+        ))}
       </div>
-    </div>
+      <div className="sheet-actions">
+        <button onClick={onClose}>Cancel</button>
+        <button className="primary" onClick={() => onSave({ ...settings, monthStartDay: day })}>
+          Save
+        </button>
+      </div>
+    </Sheet>
   )
 }
 
@@ -307,81 +304,79 @@ function CategoryForm({
   }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <h2>{isNew ? 'New category' : 'Edit category'}</h2>
+    <Sheet onClose={onClose}>
+      <h2>{isNew ? 'New category' : 'Edit category'}</h2>
 
-        <label>
-          Name
-          <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-        </label>
+      <label>
+        Name
+        <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+      </label>
 
-        <label>
-          Icon
-          <div className="emoji-grid">
-            {EMOJI_CHOICES.map((e) => (
-              <button
-                key={e}
-                type="button"
-                className={e === emoji ? 'emoji-pick active' : 'emoji-pick'}
-                onClick={() => setEmoji(e)}
-              >
-                {e}
-              </button>
-            ))}
-          </div>
-        </label>
-
-        <label>
-          Color
-          <div className="color-row">
-            {TILE_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`${tileClass(c)} swatch${c === color ? ' active' : ''}`}
-                onClick={() => setColor(c)}
-                aria-label={c}
-              />
-            ))}
-          </div>
-        </label>
-
-        <label>
-          {account
-            ? `Monthly budget on ${account.name}, in ${scope.currency}`
-            : `Monthly budget across all accounts, in ${scope.currency}`}{' '}
-          (leave blank for no limit)
-          <input
-            inputMode="decimal"
-            value={budget}
-            placeholder="0.00"
-            onChange={(e) => setBudget(e.target.value)}
-          />
-        </label>
-        {account && (
-          <p className="muted small" style={{ margin: 0 }}>
-            This limit applies to {account.name} only
-            {otherAccountLimits > 0
-              ? ` — the category also has a limit on ${otherAccountLimits} other ${
-                  otherAccountLimits === 1 ? 'account' : 'accounts'
-                }.`
-              : '. Switch accounts to set a different one there.'}
-          </p>
-        )}
-
-        <div className="sheet-actions">
-          {!isNew && (
-            <button className="danger" onClick={() => onDelete(category.id)}>
-              <TrashIcon size={16} /> Delete
+      <label>
+        Icon
+        <div className="emoji-grid">
+          {EMOJI_CHOICES.map((e) => (
+            <button
+              key={e}
+              type="button"
+              className={e === emoji ? 'emoji-pick active' : 'emoji-pick'}
+              onClick={() => setEmoji(e)}
+            >
+              {e}
             </button>
-          )}
-          <button onClick={onClose}>Cancel</button>
-          <button className="primary" disabled={!name.trim()} onClick={submit}>
-            Save
-          </button>
+          ))}
         </div>
+      </label>
+
+      <label>
+        Color
+        <div className="color-row">
+          {TILE_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`${tileClass(c)} swatch${c === color ? ' active' : ''}`}
+              onClick={() => setColor(c)}
+              aria-label={c}
+            />
+          ))}
+        </div>
+      </label>
+
+      <label>
+        {account
+          ? `Monthly budget on ${account.name}, in ${scope.currency}`
+          : `Monthly budget across all accounts, in ${scope.currency}`}{' '}
+        (leave blank for no limit)
+        <input
+          inputMode="decimal"
+          value={budget}
+          placeholder="0.00"
+          onChange={(e) => setBudget(e.target.value)}
+        />
+      </label>
+      {account && (
+        <p className="muted small" style={{ margin: 0 }}>
+          This limit applies to {account.name} only
+          {otherAccountLimits > 0
+            ? ` — the category also has a limit on ${otherAccountLimits} other ${
+                otherAccountLimits === 1 ? 'account' : 'accounts'
+              }.`
+            : '. Switch accounts to set a different one there.'}
+        </p>
+      )}
+
+      <div className="sheet-actions">
+        {!isNew && (
+          <button className="danger" onClick={() => onDelete(category.id)}>
+            <TrashIcon size={16} /> Delete
+          </button>
+        )}
+        <button onClick={onClose}>Cancel</button>
+        <button className="primary" disabled={!name.trim()} onClick={submit}>
+          Save
+        </button>
       </div>
-    </div>
+    </Sheet>
   )
 }

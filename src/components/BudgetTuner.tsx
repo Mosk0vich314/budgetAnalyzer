@@ -5,6 +5,7 @@ import { formatCents } from '../money'
 import { CheckIcon } from './icons'
 import { tileClass } from './ui'
 import type { CategoryTrend } from '../insights'
+import { Sheet } from './Sheet'
 import type { Category } from '../types'
 
 // Set limits from what actually happened, rather than from what you meant to
@@ -71,38 +72,34 @@ export function BudgetTunerSheet({
   }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet tall" onClick={(e) => e.stopPropagation()}>
-        <header className="review-head">
-          <h2>Tune limits from history</h2>
-          <span className="muted small">
-            Each suggestion is your average plus 10% headroom, rounded
-            {activeAccount ? ` · ${activeAccount.name}` : ' · All accounts'}
-          </span>
-        </header>
+    <Sheet onClose={onClose} tall>
+      <header className="review-head">
+        <h2>Tune limits from history</h2>
+        <span className="muted small">
+          Each suggestion is your average plus 10% headroom, rounded
+          {activeAccount ? ` · ${activeAccount.name}` : ' · All accounts'}
+        </span>
+      </header>
 
-        {rows.length === 0 ? (
-          <div className="empty">
-            Nothing to suggest yet. Suggestions need at least one completed
-            budget cycle of spending in a category — come back after a full
-            cycle, or when your limits have drifted away from what you spend.
-          </div>
-        ) : (
-          <ul className="tune-list">
-            {rows.map(({ trend, isNew }) => {
-              const id = trend.category.id
-              const on = picked.has(id)
-              const up = trend.suggested > trend.budget
-              return (
-                <li
-                  key={id}
-                  className={on ? 'tune-row picked' : 'tune-row'}
-                  onClick={() => toggle(id)}
-                >
+      {rows.length === 0 ? (
+        <div className="empty">
+          Nothing to suggest yet. Suggestions need at least one completed
+          budget cycle of spending in a category — come back after a full
+          cycle, or when your limits have drifted away from what you spend.
+        </div>
+      ) : (
+        <ul className="tune-list">
+          {rows.map(({ trend, isNew }) => {
+            const id = trend.category.id
+            const on = picked.has(id)
+            const up = trend.suggested > trend.budget
+            return (
+              <li key={id}>
+                <button type="button" className={on ? 'tune-row picked' : 'tune-row'} onClick={() => toggle(id)} aria-pressed={on}>
                   <span className={tileClass(trend.category.color)}>
                     <span className="emoji">{trend.category.emoji}</span>
                   </span>
-                  <div className="row-body">
+                  <span className="row-body">
                     <span className="row-title">{trend.category.name}</span>
                     <span className="row-meta">
                       {isNew
@@ -114,42 +111,42 @@ export function BudgetTunerSheet({
                       {trend.sampleSize === 1 ? 'cycle' : 'cycles'}
                       {trend.sampleSize === 1 ? ' (thin evidence)' : ''}
                     </span>
-                  </div>
+                  </span>
                   <span className="tune-target">
                     <span className={up ? 'amount-out' : 'amount-in'}>
                       {formatCents(trend.suggested, currency)}
                     </span>
-                    <span className="tune-check" aria-hidden={!on}>
+                    <span className="tune-check" aria-hidden="true">
                       {on ? <CheckIcon size={14} /> : null}
                     </span>
                   </span>
-                </li>
-              )
-            })}
-          </ul>
-        )}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
 
-        <p className="muted small" style={{ margin: 0, lineHeight: 1.5 }}>
-          Limits apply to every cycle from now on
-          {activeAccount
-            ? `, on ${activeAccount.name} only — other accounts keep theirs.`
-            : ', across all accounts combined.'}
-        </p>
+      <p className="muted small" style={{ margin: 0, lineHeight: 1.5 }}>
+        Limits apply to every cycle from now on
+        {activeAccount
+          ? `, on ${activeAccount.name} only — other accounts keep theirs.`
+          : ', across all accounts combined.'}
+      </p>
 
-        <div className="sheet-actions">
-          <button onClick={onClose}>Cancel</button>
-          <button
-            className="primary"
-            disabled={picked.size === 0 || saving}
-            onClick={apply}
-          >
-            <CheckIcon size={16} />{' '}
-            {picked.size === 0
-              ? 'Apply'
-              : `Apply ${picked.size} ${picked.size === 1 ? 'limit' : 'limits'}`}
-          </button>
-        </div>
+      <div className="sheet-actions">
+        <button onClick={onClose}>Cancel</button>
+        <button
+          className="primary"
+          disabled={picked.size === 0 || saving}
+          onClick={apply}
+        >
+          <CheckIcon size={16} />{' '}
+          {picked.size === 0
+            ? 'Apply'
+            : `Apply ${picked.size} ${picked.size === 1 ? 'limit' : 'limits'}`}
+        </button>
       </div>
-    </div>
+    </Sheet>
   )
 }

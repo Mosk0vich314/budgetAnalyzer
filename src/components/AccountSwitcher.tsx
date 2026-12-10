@@ -11,6 +11,7 @@ import {
   WalletIcon,
 } from './icons'
 import type { Account, AccountKind } from '../types'
+import { Sheet } from './Sheet'
 
 // The scope selector: a pill at the top of Overview / Activity / Budgets that
 // says which account those screens are showing, and opens a sheet to switch.
@@ -77,30 +78,27 @@ export function AccountSwitcher() {
       </button>
 
       {open && (
-        <div className="sheet-backdrop" onClick={() => setOpen(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <h2>Switch account</h2>
-            <p className="muted small" style={{ margin: 0 }}>
-              Overview, Activity and Budgets follow this choice. Pick one
-              account to work in its own currency, or see everything together in{' '}
-              {settings.baseCurrency}.
-            </p>
+        <Sheet onClose={() => setOpen(false)}>
+          <h2>Switch account</h2>
+          <p className="muted small" style={{ margin: 0 }}>
+            Overview, Activity and Budgets follow this choice. Pick one
+            account to work in its own currency, or see everything together in{' '}
+            {settings.baseCurrency}.
+          </p>
 
-            <ul className="row-list scope-list">
-              <li
-                className={activeAccount ? 'row' : 'row scope-active'}
-                onClick={() => void pick(null)}
-              >
+          <ul className="row-list scope-list">
+            <li>
+              <button type="button" className={activeAccount ? 'row' : 'row scope-active'} onClick={() => void pick(null)}>
                 <span className="tile grey">
                   <WalletIcon size={22} />
                 </span>
-                <div className="row-body">
+                <span className="row-body">
                   <span className="row-title">All accounts</span>
                   <span className="row-meta">
                     {active.length} {active.length === 1 ? 'account' : 'accounts'} ·
                     combined in {settings.baseCurrency}
                   </span>
-                </div>
+                </span>
                 <span className="row-value">
                   {formatCents(totals.netWorth, settings.baseCurrency)}
                 </span>
@@ -109,27 +107,25 @@ export function AccountSwitcher() {
                     <CheckIcon size={16} />
                   </span>
                 )}
-              </li>
+              </button>
+            </li>
 
-              {accounts.map((a: Account) => {
-                const Icon = KIND_ICON[a.kind]
-                const isActive = activeAccount?.id === a.id
-                return (
-                  <li
-                    key={a.id}
-                    className={isActive ? 'row scope-active' : 'row'}
-                    onClick={() => void pick(a.id)}
-                  >
+            {accounts.map((a: Account) => {
+              const Icon = KIND_ICON[a.kind]
+              const isActive = activeAccount?.id === a.id
+              return (
+                <li key={a.id}>
+                  <button type="button" className={isActive ? 'row scope-active' : 'row'} onClick={() => void pick(a.id)}>
                     <span className={KIND_TILE[a.kind]}>
                       <Icon size={22} />
                     </span>
-                    <div className="row-body">
+                    <span className="row-body">
                       <span className="row-title">{a.name}</span>
                       <span className="row-meta">
                         {KIND_LABELS[a.kind]} · {a.currency}
                         {a.archived ? ' · archived' : ''}
                       </span>
-                    </div>
+                    </span>
                     <span className="row-value">
                       {formatCents(accountBalance(a, transactions), a.currency)}
                     </span>
@@ -138,22 +134,22 @@ export function AccountSwitcher() {
                         <CheckIcon size={16} />
                       </span>
                     )}
-                  </li>
-                )
-              })}
-            </ul>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
 
-            {accounts.length === 0 && (
-              <div className="empty">
-                No accounts yet — add one under the Accounts tab.
-              </div>
-            )}
-
-            <div className="sheet-actions">
-              <button onClick={() => setOpen(false)}>Close</button>
+          {accounts.length === 0 && (
+            <div className="empty">
+              No accounts yet — add one under the Accounts tab.
             </div>
+          )}
+
+          <div className="sheet-actions">
+            <button onClick={() => setOpen(false)}>Close</button>
           </div>
-        </div>
+        </Sheet>
       )}
     </>
   )

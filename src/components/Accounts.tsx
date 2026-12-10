@@ -5,6 +5,7 @@ import { centsToInput, formatCents, parseAmountToCents } from '../money'
 import { COMMON_CURRENCIES, currencyLabel } from '../rates'
 import { BankIcon, CashIcon, ChartIcon, PlusIcon, TrashIcon } from './icons'
 import { BalanceAdjustSheet } from './BalanceAdjust'
+import { Sheet } from './Sheet'
 import type { Account, AccountKind } from '../types'
 
 const KINDS: { value: AccountKind; label: string }[] = [
@@ -83,28 +84,32 @@ export function Accounts() {
           return (
             <li
               key={a.id}
-              className={isActive ? 'row scope-active' : 'row'}
-              onClick={() => setEditing(a)}
+              className={isActive ? 'row row-split scope-active' : 'row row-split'}
             >
-              <span className={KIND_TILE[a.kind]}>
-                <Icon size={22} />
-              </span>
-              <div className="row-body">
-                <span className="row-title">{a.name}</span>
-                <span className="row-meta">
-                  {KIND_LABELS[a.kind]} · {a.currency}
-                  {isActive ? ' · viewing' : ''}
-                </span>
-              </div>
-              <span className="row-value">
-                {formatCents(accountBalance(a, transactions), a.currency)}
-              </span>
               <button
+                type="button"
+                className="row-main"
+                onClick={() => setEditing(a)}
+              >
+                <span className={KIND_TILE[a.kind]}>
+                  <Icon size={22} />
+                </span>
+                <span className="row-body">
+                  <span className="row-title">{a.name}</span>
+                  <span className="row-meta">
+                    {KIND_LABELS[a.kind]} · {a.currency}
+                    {isActive ? ' · viewing' : ''}
+                  </span>
+                </span>
+                <span className="row-value">
+                  {formatCents(accountBalance(a, transactions), a.currency)}
+                </span>
+              </button>
+              <button
+                type="button"
                 className="row-action"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  void setActiveAccount(isActive ? null : a.id)
-                }}
+                aria-label={isActive ? `Show all accounts instead of ${a.name}` : `View ${a.name}`}
+                onClick={() => void setActiveAccount(isActive ? null : a.id)}
               >
                 {isActive ? 'All' : 'View'}
               </button>
@@ -173,70 +178,68 @@ function AccountForm({
   }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <h2>{isExisting ? 'Edit account' : 'New account'}</h2>
-        <label>
-          Name
-          <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-        </label>
-        <label>
-          Type
-          <select value={kind} onChange={(e) => setKind(e.target.value as AccountKind)}>
-            {KINDS.map((k) => (
-              <option key={k.value} value={k.value}>
-                {k.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {isExisting && (
-          <div className="adjust-current">
-            <span>Balance now</span>
-            <strong>{formatCents(balance, currency)}</strong>
-            <button className="row-action" onClick={onAdjust}>
-              Adjust
-            </button>
-          </div>
-        )}
-        <label>
-          Opening balance
-          <input
-            inputMode="decimal"
-            value={opening}
-            onChange={(e) => setOpening(e.target.value)}
-          />
-          <span className="field-hint">
-            What the account held before any transaction was logged. To fix a
-            balance that has drifted, use “Adjust” above instead — it keeps
-            the correction visible in Activity.
-          </span>
-        </label>
-        <label>
-          Currency
-          <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
-            {!COMMON_CURRENCIES.includes(currency) && (
-              <option value={currency}>{currencyLabel(currency)}</option>
-            )}
-            {COMMON_CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {currencyLabel(c)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="sheet-actions">
-          {isExisting && (
-            <button className="danger" onClick={() => onDelete(account.id)}>
-              <TrashIcon size={16} /> Delete
-            </button>
-          )}
-          <button onClick={onClose}>Cancel</button>
-          <button className="primary" disabled={!name.trim()} onClick={submit}>
-            Save
+    <Sheet onClose={onClose}>
+      <h2>{isExisting ? 'Edit account' : 'New account'}</h2>
+      <label>
+        Name
+        <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+      </label>
+      <label>
+        Type
+        <select value={kind} onChange={(e) => setKind(e.target.value as AccountKind)}>
+          {KINDS.map((k) => (
+            <option key={k.value} value={k.value}>
+              {k.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {isExisting && (
+        <div className="adjust-current">
+          <span>Balance now</span>
+          <strong>{formatCents(balance, currency)}</strong>
+          <button className="row-action" onClick={onAdjust}>
+            Adjust
           </button>
         </div>
+      )}
+      <label>
+        Opening balance
+        <input
+          inputMode="decimal"
+          value={opening}
+          onChange={(e) => setOpening(e.target.value)}
+        />
+        <span className="field-hint">
+          What the account held before any transaction was logged. To fix a
+          balance that has drifted, use “Adjust” above instead — it keeps
+          the correction visible in Activity.
+        </span>
+      </label>
+      <label>
+        Currency
+        <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+          {!COMMON_CURRENCIES.includes(currency) && (
+            <option value={currency}>{currencyLabel(currency)}</option>
+          )}
+          {COMMON_CURRENCIES.map((c) => (
+            <option key={c} value={c}>
+              {currencyLabel(c)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="sheet-actions">
+        {isExisting && (
+          <button className="danger" onClick={() => onDelete(account.id)}>
+            <TrashIcon size={16} /> Delete
+          </button>
+        )}
+        <button onClick={onClose}>Cancel</button>
+        <button className="primary" disabled={!name.trim()} onClick={submit}>
+          Save
+        </button>
       </div>
-    </div>
+    </Sheet>
   )
 }
